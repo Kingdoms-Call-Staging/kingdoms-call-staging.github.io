@@ -4,5 +4,5 @@ const KC_CONFIG=Object.freeze({
   env:'staging',
   supabaseUrl:'https://yquaxxzdepqquitlgxkh.supabase.co',
   supabaseKey:'sb_publishable_f5u_hOSlqOpGT-YiraCEeA_nZ94S-7Y',
-  deployed:Object.freeze({pr:701,sha:'169255620987d24225f06f9741b0c90a137fbcc1'}),
+  deployed:Object.freeze({pr:1264,sha:'02664d115c00acbd3fba132b135a7303459e9d29'}),
 });
