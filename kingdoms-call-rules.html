@@ -9,8 +9,8 @@
 <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;600;800&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap" rel="stylesheet">
   <script type="module" crossorigin src="./assets/kingdoms-call-rules-CdxNoBnV.js"></script>
   <link rel="stylesheet" crossorigin href="./assets/kingdoms-call-rules-Dp79hP8b.css">
-<meta name="kc-build" content="88b4c6a789d952c7df3a3d324e6182fc6ba35a3f">
-<meta name="kc-page-version" content="6dfb313b2a6d">
+<meta name="kc-build" content="2813683f40fc81219c1266aeb39ba7c6e6ddd0a8">
+<meta name="kc-page-version" content="c422da0ec2df">
 </head>
 <body>
 <a class="skip" href="#overview">Skip to the rules</a>
@@ -476,7 +476,7 @@
     <li><strong>Spread out.</strong> It lies as evenly across the land as the map allows. Two Creature provinces never border each other, nor two Monster provinces; a Creature province may border a Monster one.</li>
     <li><strong>No room.</strong> Where a wild province could only sit beside one of its own kind, it is an ordinary province of a people instead.</li>
     <li><strong>Druidic and Evil homes come first.</strong> If their own wild neighbour would sit beside another of its kind further out, that further province becomes the ordinary one.</li>
-    <li><strong>The one exception.</strong> A Druidic or Evil realm always has wild country of its kind within two provinces of home. Where nothing else will do, the one wild province beside its home changes kind, even if it then borders another of that kind.</li>
+    <li><strong>Within two provinces of home.</strong> A Druidic or Evil realm has wild country of its kind within two provinces of home, where the map allows. Where nothing else will do, the one wild province beside its home changes kind. A home on a small island may still have none.</li>
     <li><strong>Which beast.</strong> Each wild province gets, of the beasts its terrain allows, the one the fewest provinces hold so far. So every beast appears before any appears twice, wherever terrain allows. Sea-beasts are dealt the same way.</li>
     <li><strong>No terrain, no beast:</strong> a world with no mountains has no Crimson Rocs.</li>
   </ul>
@@ -846,7 +846,7 @@
   <ul>
     <li id="home-of-the-wild"><strong>Home of the Wild</strong>: in a forest or jungle province every company of yours fights at <strong>×1.5</strong>, attacking or defending, a garrison with no hero too. A Druidic hero serving another realm brings nothing.</li>
     <li>Your home province is always <strong>forest or jungle</strong>.</li>
-    <li>You begin beside a Creature province you can lead from turn one, where the map allows, and there is always at least one Creature province within two provinces of your home.</li>
+    <li>You begin beside a Creature province you can lead from turn one, where the map allows, and at least one Creature province lies within two provinces of your home, again where the map allows.</li>
   </ul>
   <h4>Orders</h4>
   <ul>
@@ -1031,7 +1031,7 @@
     <li id="creed-dominion-of-the-pits"><strong>Dominion of the Pits</strong>: attacking a Monster province no realm holds, or defending a Monster province you hold, your forces fight at <strong>×1.5</strong>. With savage fury, a host with a Monster attacks such a province at ×2.25.</li>
     <li><strong>Leading them.</strong> Your king starts with <strong>Druid +1</strong> (heirs too). Your heroes lead <strong>Monster</strong> armies by their Druid, as in every realm: a Monster needs its Druid level, and a hero leads at most as many Creature and Monster units as his Druid level.</li>
     <li id="creed-beast-masters"><strong>Beast-masters</strong>: from Druid 1, each hero of yours leads 2 more (a Druid 1 hero, three beasts); a Druid 0 hero leads none.</li>
-    <li>You begin beside a <strong>Monster province</strong> you can lead from turn one, where the map allows, and there is always at least one Monster province within two provinces of your home.</li>
+    <li>You begin beside a <strong>Monster province</strong> you can lead from turn one, where the map allows, and at least one Monster province lies within two provinces of your home, again where the map allows.</li>
   </ul>
   <h4>Terror</h4>
   <ul>
@@ -1141,7 +1141,7 @@
   <ul>
     <li><strong>Your most important character</strong>, and usually your best. He does all that a hero does, and only he can give your realm's king's orders.</li>
     <li><strong>If your king falls</strong>, an heir is crowned in your wealthiest province at the start of the next turn (see <a href="#death-and-succession">Death &amp; succession</a>).</li>
-    <li><strong>Your realm ends</strong> only if your king dies with no lands left to crown an heir in.</li>
+    <li><strong>Your realm ends</strong> only if your king dies with no lands left to crown an heir in. If a hero you still have then takes a province, your realm is <a href="#extinguished">back in the game</a>.</li>
   </ul>
 
   <h3>Heroes</h3>
@@ -1421,7 +1421,7 @@
   <ul>
     <li><strong>Special strikes.</strong> Your Creatures and Monsters land theirs (a dragon's breath, an ent's spores) more often as your Druid rises. The winged riders' own (Screech Dive, Acid Spit) land one time in two whatever your Druid.</li>
     <li><strong>From Druid 3, natural beasts strike you at half force</strong> in personal combat. Undead, demons, constructs, dragons, giants, fey, elementals and aberrations still strike in full.</li>
-    <li><strong>Enemy battle magic can cut it.</strong> <em>Psychic Blast</em> negates your Druid and <em>Curse</em> halves it, for the requirement and for mastery alike.</li>
+    <li><strong>Enemy battle magic can cut it.</strong> <em>Psychic Blast</em> negates your Druid and <em>Curse</em> halves it, for the requirement and for mastery alike. Units of your own race still follow you freely.</li>
   </ul>
 
   <h4 id="sage-skill">Sage</h4>
@@ -1872,6 +1872,7 @@
     <li><strong>The chance</strong>: 5% per level of <a href="#sage-skill">Sage</a>, counted to 5. Certain discoveries raise it.</li>
     <li><strong>Perseverance applies to Research too.</strong> Each Research that fails multiplies that character's next Research chance this turn by <strong>×1.2</strong>, cumulatively. A discovery resets it, and so does a new turn.</li>
     <li><strong>The field</strong>: choose a field of study your realm can research, or any field. One your realm has exhausted is marked, and can't be chosen.</li>
+    <li><strong>An unlooked-for find.</strong> A Research may also turn up a find from a field you can't ask for, and deep Sage mastery can bring one too (see <a href="#discoveries">Sage discoveries</a>).</li>
     <li><strong>If another scholar empties your field</strong> earlier that turn, yours turns to a random field that still holds something for your realm.</li>
   </ul>
   <p><strong>A success brings back two discoveries</strong> from the field, and you keep one:</p>
@@ -1980,7 +1981,7 @@
   </ul>
 
   <h3>Two of your armies against one province</h3>
-  <p>Your heroes may lead two or more armies against the same defended province in one phase. The first to act leads the attack. Each other that hasn't yet stepped or fought this phase rolls at once to join it, if its own Move could take it there: it needs a movement point left and a way in by land or sea, and no unfinished battle may hold it. Joining costs that point.</p>
+  <p>Your heroes may lead two or more armies against the same defended province in one phase, whether a commander leads its defenders or none does, as in a guarded sea, on Creature or Monster land, or where a rival's garrison stands with no hero. The first to act leads the attack. Each other that hasn't yet stepped or fought this phase rolls at once to join it, if its own Move could take it there: it needs a movement point left and a way in by land or sea, and no unfinished battle may hold it. Joining costs that point.</p>
   <div class="wrap"><table class="tbl">
     <caption>Chance that an army joins the attack, by the leading hero's March</caption>
     <tr><th>The joining army starts</th><th>M0</th><th>M1</th><th>M2</th><th>M3</th><th>M4</th><th>M5+</th></tr>
@@ -2134,7 +2135,7 @@
     <tr id="charm"><td><strong>Charm</strong> <span class="pill">A</span> <span class="pill">C</span></td><td>Win a hero's service.<ul><li><strong>Action:</strong> recruit a wandering hero for good at no hiring cost, or seize a lone enemy hero for the turn.</li><li><strong>Who is immune:</strong> kings, heroes leading troops, and heroes of a Good realm.</li><li><strong>What you learn:</strong> when the Charm takes hold, your Chronicle lists their skills and the magic items they carry.</li><li><strong>That turn</strong> a charmed hero counts as your own: they train and fight beside your heroes and obey your orders. But they won't send their items away, and can't be released.</li><li><strong>A seized enemy hero</strong> also refuses to disband your armies, to work your realm's signature action, or to use any mastery order or cast any mastery spell.</li><li><strong>A wanderer</strong> may be given no mastery order or mastery spell in the turn of the Charm, as for any hero hired that turn. From the next turn he is an ordinary hero of yours.</li><li><strong>Immune afterwards:</strong> a charmed hero can't be charmed again for the whole of the following turn.</li><li><strong>Harder each time:</strong> every Charm that ever took hold on a hero makes them 30% harder to sway, for good (30% after one, 60% after two, at most 95%). They roll to resist after the cast itself has succeeded.</li><li><strong>Combat:</strong> your next Flee attempt is at <strong>double</strong> chance.</li></ul></td></tr>
     <tr id="oratory"><td><strong>Oratory</strong> <span class="pill">A</span></td><td>An army in your province fights <strong>one quality tier higher</strong> for the turn: your own, or that of a hero of your realm or an allied one. An ally's realm is told.</td></tr>
     <tr id="clairvoyance"><td><strong>Clairvoyance</strong> <span class="pill">A</span></td><td>Watch any character you have ever spotted.<ul><li><strong>You learn</strong> their full skills, everything that happens to them, and where they are from the cast onward.</li><li><strong>They are marked on your map</strong> and open to Encounter, even if they are Invisible.</li><li><strong>Limit:</strong> one active at a time.</li></ul></td></tr>
-    <tr id="psychic-blast"><td><strong>Psychic Blast</strong> <span class="pill">A</span> <span class="pill">C</span> <span class="pill">B</span></td><td>Shatter a mind.<ul><li><strong>Action:</strong> the target loses <strong>two skill levels for good</strong>, each from a skill they hold, chosen at random. Both may come from the same skill.</li><li><strong>Combat:</strong> the foe is helpless for 1 round, plus 1 more for every two levels of Psychic (1 round at Psychic 1, 2 at Psychic 2–3, 3 at Psychic 4–5; doubled against a foe weak to Psychic magic).<ul><li><strong>Helpless</strong> means no blow, arrow, spell or item, and no fleeing, not even in a Cowardly hero's panic.</li><li>The <em>Dreamstone</em> adds one further round, after any doubling.</li></ul></li><li><strong>Battle:</strong> the enemy commander leads as if Druid 0. The full penalty for missing Druid levels applies, and their Creatures and Monsters still make their special strikes, but at the base chance only.</li></ul></td></tr>
+    <tr id="psychic-blast"><td><strong>Psychic Blast</strong> <span class="pill">A</span> <span class="pill">C</span> <span class="pill">B</span></td><td>Shatter a mind.<ul><li><strong>Action:</strong> the target loses <strong>two skill levels for good</strong>, each from a skill they hold, chosen at random. Both may come from the same skill.</li><li><strong>Combat:</strong> the foe is helpless for 1 round, plus 1 more for every two levels of Psychic (1 round at Psychic 1, 2 at Psychic 2–3, 3 at Psychic 4–5; doubled against a foe weak to Psychic magic).<ul><li><strong>Helpless</strong> means no blow, arrow, spell or item, and no fleeing, not even in a Cowardly hero's panic.</li><li>The <em>Dreamstone</em> adds one further round, after any doubling.</li></ul></li><li><strong>Battle:</strong> the enemy commander leads as if Druid 0, except that units of his own race still follow him freely. The full penalty for missing Druid levels applies to the rest, and their Creatures and Monsters still make their special strikes, but at the base chance only.</li></ul></td></tr>
     <tr id="telekinetic-storm"><td><strong>Telekinetic Storm</strong> <span class="pill">A</span> <span class="pill">C</span> <span class="pill">B</span></td><td>Batter an army or a foe with the force of your mind.<ul><li><strong>Action:</strong> strike as many of an army-leader's units as your level. Green units are destroyed, skeletons shatter, and the rest lose one quality tier for good.</li><li><strong>Combat:</strong> 12% of the target's maximum HP, plus a further 3% per level of Psychic (15% at Psychic 1, 27% at 5), and you take a quarter of that back as recoil.</li><li><strong>Battle:</strong> halves the enemy commander's Tactical bonus (×2.0 becomes ×1.5).</li></ul></td></tr>
   </table></div>
 
@@ -2375,7 +2376,7 @@
     <li><strong>Fortune.</strong> <a href="#fortune-of-battle">Luck</a> swings the totals, and the higher one wins.</li>
     <li><strong>Margin and consequences.</strong> <a href="#margin-of-victory">How clear the win was</a> sets the losses. The beaten army falls back if it can.</li>
   </ol>
-  <p><strong>If your commander dies in the duel</strong>, his Druid and Archery go with him. Units that need his Druid fight short of it, and your volley gets nothing from his Archery. This, and Breach and Swamp, hold against a province's guards too.</p>
+  <p><strong>If your commander dies in the duel</strong>, his Druid and Archery go with him. Units that need his Druid fight short of it, and your volley gets nothing from his Archery. Units of his own race still fight at full strength, as if he had Druid 1. This, and Breach and Swamp, hold against a province's guards too.</p>
   <p id="a-fallen-commanders-host"><strong>His army fights on</strong> under a captain, with no hero's skills. Left alone on an enemy realm's province whose garrison still stands, it storms that garrison in the next phase, and takes the province only if it wins.</p>
 
   <h3 id="battle-lines">The battle lines</h3>
@@ -3089,7 +3090,7 @@
     <li><strong>One declaration is enough.</strong> It takes effect at the end of the turn, and the war is in force from the next.</li>
     <li><strong>Evil and Undead</strong> realms give no warning: their declaration takes effect at the <strong>start of the very turn it is lodged</strong>, so their armies may attack at once.</li>
     <li><strong>An ally.</strong> A declaration of war on an ally first breaks the alliance: the two realms stand Neutral, and a second declaration, on a later turn, brings war.</li>
-    <li><strong>A realm that has <a href="#conceding">conceded</a>:</strong> war is the only declaration you can make on it. You can make none on a realm that is extinguished.</li>
+    <li><strong>A realm that has <a href="#conceding">conceded</a>:</strong> war is the only declaration you can make on it. You can make none on a realm that is extinguished, unless it <a href="#extinguished">comes back</a>.</li>
   </ul>
 
   <p id="safe-start"><strong>Safe Start</strong> is an option your GM may choose when making a game: no realm may offer a Treaty or declare war until the orders for turn 6.</p>
@@ -3139,7 +3140,7 @@
     <li><strong>✉ Dispatches</strong> has a public channel every realm reads, and private conversations between realms you have met.</li>
     <li><strong>A private dispatch is seen only by the realms in the conversation and the site's Overlord</strong>, not by your GM.</li>
     <li><strong>⚑ Report</strong> a dispatch that crosses a line. Your GM sees it, with your reason (or the Overlord does, if your GM plays in the game). The sender isn't told.</li>
-    <li><strong>A realm that has conceded or been extinguished</strong> sends no private dispatches until the game is over. It may still write to All Realms, unless the GM has turned on <em>Block eliminated realms from sending dispatches</em>.</li>
+    <li><strong>A realm that has conceded or been extinguished</strong> sends no private dispatches until the game is over (or, extinguished, until it is <a href="#extinguished">back in the game</a>). It may still write to All Realms, unless the GM has turned on <em>Block eliminated realms from sending dispatches</em>.</li>
   </ul>
 
   <h3 id="computer-realms">Computer-run realms</h3>
@@ -3286,7 +3287,8 @@
     <li>Its <a href="#dispatches">dispatches</a> are limited.</li>
     <li>It makes no declaration, and no peace or alliance can be made with it. But <strong>war may still be declared on it</strong>, once <a href="#safe-start">Safe Start</a> has ended, to take its land.</li>
   </ul>
-  <p>A realm is <strong>extinguished</strong> when its king has fallen and it has no land left. It is closed to every declaration.</p>
+  <p id="extinguished">A realm is <strong>extinguished</strong> when its king has fallen and it has no land left. It is closed to every declaration.</p>
+  <p>If a hero it still has then takes a province, the realm is <strong>back in the game</strong> at the start of the next turn: an heir is crowned, war, treaties and gifts are open to it again, and the realms that have met it are told.</p>
   <p><strong>The last realm standing.</strong> If only one realm that hasn't conceded remains, it wins at once. If every realm still standing is in one mutual alliance, the one with the highest Legacy wins at once. The final standings are shown.</p>
   <a class="totop" href="#overview">↑ top</a>
 </section>

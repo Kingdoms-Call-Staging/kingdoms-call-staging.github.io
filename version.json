@@ -1,13 +1,13 @@
 {
-  "commit": "88b4c6a789d952c7df3a3d324e6182fc6ba35a3f",
-  "time": "2026-12-28T21:33:22Z",
+  "commit": "2813683f40fc81219c1266aeb39ba7c6e6ddd0a8",
+  "time": "2026-12-29T12:48:34Z",
   "pages": {
     "index.html": "2c5cadeafa63",
-    "kingdoms-call-gm-portal.html": "274b78d084eb",
+    "kingdoms-call-gm-portal.html": "135049da79d4",
     "kingdoms-call-leaderboard.html": "3930849ee204",
-    "kingdoms-call-overlord.html": "bb7af51bcba1",
-    "kingdoms-call-player-portal.html": "36da15aa3986",
+    "kingdoms-call-overlord.html": "24479322adbf",
+    "kingdoms-call-player-portal.html": "429ee3e11c28",
     "kingdoms-call-rules-intro.html": "4cd4d67c7f7b",
-    "kingdoms-call-rules.html": "6dfb313b2a6d"
+    "kingdoms-call-rules.html": "c422da0ec2df"
   }
 }
