@@ -60,8 +60,7 @@ async function kcDbGuard(db, min) {
 }
 // src/db/the-db-interface-and-its-areas.ts
 var A_GAME_IN_THE_GAME_MASTERS_LIST = "id,name,gm_user_id,status,turn,max_players,max_turns,created_at,meta, game_players(id,game_id,user_id,player_index,display_name,orders_submitted)";
-var EVERY_COLUMN_OF_A_GAME_IN_THE_GAME_MASTERS_LIST = "*, game_players(*)";
-/** The page's Db, on its own client: each function sends the query the page sent on that client before. */
+/** The page's Db, on its own client: each function sends one query on that client. */
 function makeTheDbFromItsClient(client) {
 	return {
 		theDatabasesVersion: { askTheDatabaseItsVersion: () => client.rpc("kc_db_version") },
@@ -186,7 +185,6 @@ function makeTheDbFromItsClient(client) {
 		thePlayersGames: {
 			theTurnAndStateOfTheseGames: (games) => client.from("games").select("id,turn,status").in("id", games),
 			theseGamesForTheirCards: (games) => client.from("games").select("id,name,gm_user_id,status,turn,max_players,created_at,meta").in("id", games),
-			theseGamesEveryColumn: (games) => client.from("games").select("id,name,status,turn,game_state").in("id", games),
 			theGamesInSetup: () => client.from("games").select("id,name,gm_user_id,game_state,max_players").eq("status", "setup"),
 			thisGamesWorldAndState: (game) => client.from("games").select("game_state,status").eq("id", game).single(),
 			thisGameForItsReport: (game) => client.from("games").select("id,name,gm_user_id,status,turn,max_players,block_eliminated_msgs").eq("id", game).single(),
@@ -222,11 +220,8 @@ function makeTheDbFromItsClient(client) {
 		theGameMastersGames: {
 			oneGamesMeta: () => client.from("games").select("id,meta").limit(1),
 			theGamesThisGameMasterRunsNewestFirst: (gameMaster) => client.from("games").select(A_GAME_IN_THE_GAME_MASTERS_LIST).eq("gm_user_id", gameMaster).order("created_at", { ascending: false }),
-			theGamesThisGameMasterRunsNewestFirstEveryColumn: (gameMaster) => client.from("games").select(EVERY_COLUMN_OF_A_GAME_IN_THE_GAME_MASTERS_LIST).eq("gm_user_id", gameMaster).order("created_at", { ascending: false }),
 			everyGameNewestFirstFromRowToRow: (from, to) => client.from("games").select(A_GAME_IN_THE_GAME_MASTERS_LIST).order("created_at", { ascending: false }).range(from, to),
-			everyGameNewestFirstFromRowToRowEveryColumn: (from, to) => client.from("games").select(EVERY_COLUMN_OF_A_GAME_IN_THE_GAME_MASTERS_LIST).order("created_at", { ascending: false }).range(from, to),
 			theActiveGamesThisGameMasterRuns: (gameMaster) => client.from("games").select(A_GAME_IN_THE_GAME_MASTERS_LIST).eq("gm_user_id", gameMaster).eq("status", "active"),
-			theActiveGamesThisGameMasterRunsEveryColumn: (gameMaster) => client.from("games").select(EVERY_COLUMN_OF_A_GAME_IN_THE_GAME_MASTERS_LIST).eq("gm_user_id", gameMaster).eq("status", "active"),
 			thisGameWithItsRealms: (game) => client.from("games").select("id,name,gm_user_id,status,turn,max_turns,game_state,created_at,max_players,meta,block_eliminated_msgs, game_players(id,game_id,user_id,player_index,display_name,invite_code,orders_submitted,turn_report,orders)").eq("id", game).single(),
 			makeThisGame: (game) => client.from("games").insert(game).select("id").single(),
 			thisGamesTurnAndWorld: (game) => client.from("games").select("id,turn,game_state").eq("id", game).single(),
@@ -255,6 +250,14 @@ function makeTheDbFromItsClient(client) {
 				orders: null,
 				orders_submitted: false
 			}).eq("game_id", game),
+			saveThisTurnAndKeepIt: (game, turn, save, kept) => client.rpc("save_turn", {
+				p_game: game,
+				p_turn: turn,
+				p_new_state: save.game_state,
+				p_meta: save.meta ?? null,
+				p_status: save.status,
+				p_kept: { ...kept }
+			}),
 			saveThisGameWhileOnThisTurnAndAnswerItsId: (game, turn, change) => client.from("games").update(change).eq("id", game).eq("turn", turn).select("id").maybeSingle(),
 			giveThisRealmItsTurnReport: (realm, report) => client.from("game_players").update({ turn_report: report }).eq("id", realm),
 			writeThisLog: (log) => client.from("turn_logs").insert(log),
@@ -477,9 +480,7 @@ function theGameAsTheBoardHoldsIt(row) {
 }
 // src/ui/leaderboard/main.ts
 if (typeof KC_CONFIG === "undefined") throw new Error("kc-config.js did not load: reload the page.");
-var SUPABASE_URL = KC_CONFIG.supabaseUrl;
-var SUPABASE_ANON_KEY = KC_CONFIG.supabaseKey;
-var thePagesDb = makeThePagesDatabase(SUPABASE_URL, SUPABASE_ANON_KEY).db;
+var thePagesDb = makeThePagesDatabase(KC_CONFIG.supabaseUrl, KC_CONFIG.supabaseKey).db;
 var KC_DB_MIN = "20261012064100";
 globalThis.GAMES = [];
 var TAB = "champions";
@@ -487,7 +488,7 @@ var GM = false;
 var OVERLORD = false;
 var ME = null;
 var PEOPLE = {};
-var canEdit = (g) => OVERLORD || ME !== null && g.gm_user_id === ME.id;
+var canEdit = (g) => OVERLORD || ME?.id !== void 0 && g.gm_user_id === ME.id;
 var personName = (st) => {
 	if (!st) return null;
 	const known = st.uid ? PEOPLE[theKeyOf(st.uid)] : void 0;
@@ -1137,7 +1138,7 @@ async function loadAll() {
 	} catch (e) {
 		theElementWithTheId("spinner", HTMLElement).style.display = "none";
 		theElementWithTheId("main", HTMLElement).style.display = "block";
-		theElementFound(msg, "msg").innerHTML = String(kcHtml`<div class="msg-error"><strong>The Hall of Fame could not be read.</strong> ${thisOrElse(theField(e, "message"), e)}<br>If you are the Game Master, open the GM portal — the game list shows the one statement to run in Supabase that creates the <code>game_records</code> table.</div>`);
+		theElementFound(msg, "msg").innerHTML = String(kcHtml`<div class="msg-error"><strong>The Hall of Fame could not be read.</strong> ${thisOrElse(theField(e, "message"), e)}<br>Please refresh; if it keeps failing, tell a maintainer.</div>`);
 		theElementWithTheId("body", HTMLElement).innerHTML = "";
 		return;
 	}
@@ -1325,6 +1326,12 @@ function theChampionsKey(uid, nm) {
 	if (uid) return uid;
 	return nm ? theSumAsJavaScriptMakesIt("name:", nm) : null;
 }
+/** How many titles a standing's record holds (R-292): a list counts its titles, a number is that many, anything else
+*  none. Never NaN. */
+function theTitlesARecordHolds(titles) {
+	if (Array.isArray(titles)) return titles.length;
+	return typeof titles === "number" && Number.isFinite(titles) ? titles : 0;
+}
 function renderChampions(G) {
 	const byPlayer = {};
 	G.forEach((g) => {
@@ -1356,7 +1363,7 @@ function renderChampions(G) {
 			}
 			a.score = theSumAsJavaScriptMakesIt(a.score, thisOrElse(st.score, 0));
 			a.best = Math.max(a.best, Number(thisOrElse(st.score, 0)));
-			a.titles = theSumAsJavaScriptMakesIt(a.titles, theField(thisOrElse(st.titles, []), "length"));
+			a.titles = theSumAsJavaScriptMakesIt(a.titles, theTitlesARecordHolds(st.titles));
 			if (st.realm) a.realms.add(st.realm);
 		});
 	});
@@ -1400,7 +1407,7 @@ function renderChampions(G) {
 	out.push(kcHtml`<div class="card"><h2>⭐ Finest single campaigns</h2><table class="kc">`, kcHtml`<tr><th>#</th><th>Realm</th><th>Player</th><th class="num">Score</th><th class="num">Provinces</th><th class="num">Strength</th><th class="num">Titles</th><th>Game</th><th>Date</th></tr>`);
 	perf.slice(0, 20).forEach((p, i) => {
 		const st = theStandingAsItsFieldsRead(p.st);
-		out.push(kcHtml`<tr><td>${i + 1}</td><td><strong>${st.realm}</strong>${st.winner ? kcHtml`<span class="pill pill-green">won</span>` : ""}</td>`, kcHtml`<td>${st.bot ? kcHtml`<span class="pill pill-grey">bot</span>` : thisOrElse(personName(p.st), "—")}</td>`, kcHtml`<td class="num">${nf(st.score)}</td><td class="num">${nf(st.prov)}</td><td class="num">${nf(st.str)}</td><td class="num">${theField(thisOrElse(st.titles, []), "length")}</td>`, kcHtml`<td class="muted">${p.g.game_name}</td><td class="muted">${dstr(p.g.finished_at)}</td></tr>`);
+		out.push(kcHtml`<tr><td>${i + 1}</td><td><strong>${st.realm}</strong>${st.winner ? kcHtml`<span class="pill pill-green">won</span>` : ""}</td>`, kcHtml`<td>${st.bot ? kcHtml`<span class="pill pill-grey">bot</span>` : thisOrElse(personName(p.st), "—")}</td>`, kcHtml`<td class="num">${nf(st.score)}</td><td class="num">${nf(st.prov)}</td><td class="num">${nf(st.str)}</td><td class="num">${theTitlesARecordHolds(st.titles)}</td>`, kcHtml`<td class="muted">${p.g.game_name}</td><td class="muted">${dstr(p.g.finished_at)}</td></tr>`);
 	});
 	out.push(kcHtml`</table></div>`);
 	return kcHtml`${out}`;
@@ -1544,7 +1551,7 @@ function gameDetail(g) {
 	out.push(kcHtml`<table class="kc"><tr><th class="num">Rank</th><th>Realm</th><th>Player</th><th>Race</th><th>Creed</th><th class="num">Score</th><th class="num">Provinces</th><th class="num">Gold</th><th class="num">Strength</th><th class="num">Titles</th><th>Fate</th></tr>`);
 	theStandingsOf(g).forEach((held) => {
 		const st = theStandingAsItsFieldsRead(held);
-		out.push(kcHtml`<tr><td class="num">${thisOrElse(st.rank, "—")}</td><td><strong>${st.realm}</strong>${st.winner ? kcHtml`<span class="pill pill-green">victor</span>` : ""}</td>`, kcHtml`<td>${st.bot ? kcHtml`<span class="pill pill-grey">bot</span>` : thisOrElse(personName(held), "—")}</td><td>${thisOrElse(st.race, "—")}</td><td>${thisOrElse(st.al, "—")}</td>`, kcHtml`<td class="num">${nf(st.score)}</td><td class="num">${nf(st.prov)}</td><td class="num">${nf(st.gold)}</td><td class="num">${nf(st.str)}</td><td class="num">${theField(thisOrElse(st.titles, []), "length")}</td>`, kcHtml`<td class="muted">${st.outHow ? theSumAsJavaScriptMakesIt(st.outHow, st.outTurn ? theSumAsJavaScriptMakesIt(" turn ", st.outTurn) : "") : "survived"}</td></tr>`);
+		out.push(kcHtml`<tr><td class="num">${thisOrElse(st.rank, "—")}</td><td><strong>${st.realm}</strong>${st.winner ? kcHtml`<span class="pill pill-green">victor</span>` : ""}</td>`, kcHtml`<td>${st.bot ? kcHtml`<span class="pill pill-grey">bot</span>` : thisOrElse(personName(held), "—")}</td><td>${thisOrElse(st.race, "—")}</td><td>${thisOrElse(st.al, "—")}</td>`, kcHtml`<td class="num">${nf(st.score)}</td><td class="num">${nf(st.prov)}</td><td class="num">${nf(st.gold)}</td><td class="num">${nf(st.str)}</td><td class="num">${theTitlesARecordHolds(st.titles)}</td>`, kcHtml`<td class="muted">${st.outHow ? theSumAsJavaScriptMakesIt(st.outHow, st.outTurn ? theSumAsJavaScriptMakesIt(" turn ", st.outTurn) : "") : "survived"}</td></tr>`);
 	});
 	out.push(kcHtml`</table>`);
 	const t = g.totals;
@@ -1662,7 +1669,7 @@ var CHECK_WHEN_SHOWN_AT_MOST_EVERY_MS = 6e4;
 /** A newer version counts this long after this page first sees it. */
 var COUNTS_AFTER_MS = 6e5;
 var isRecord = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
-/** `value` as version.json, or null if it isn't one. Read by hand: Zod isn't in the pages' bundles yet (P1-15). */
+/** `value` as version.json, or null if it isn't one. Read by hand: Zod isn't in the pages' bundles. */
 function publishedVersionFrom(value) {
 	if (!isRecord(value) || typeof value["commit"] !== "string" || !isRecord(value["pages"])) return null;
 	const time = value["time"];
@@ -1703,7 +1710,7 @@ function whatVersionJsonSaysOf(page, published, firstSeen, now) {
 	};
 }
 var firstSeen = /* @__PURE__ */ new Map();
-var lastCheckedAt = -Infinity;
+var lastCheckedAt = -1e400;
 /** The newer version of this page that `published` names, if it has counted for 10 minutes by `now`: the deploy's
 *  version.json, else null. Records when this page first saw it. */
 function newerVersionIn(published, now) {

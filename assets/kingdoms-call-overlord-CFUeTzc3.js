@@ -57,8 +57,7 @@ async function kcDbGuard(db, min) {
 }
 // src/db/the-db-interface-and-its-areas.ts
 var A_GAME_IN_THE_GAME_MASTERS_LIST = "id,name,gm_user_id,status,turn,max_players,max_turns,created_at,meta, game_players(id,game_id,user_id,player_index,display_name,orders_submitted)";
-var EVERY_COLUMN_OF_A_GAME_IN_THE_GAME_MASTERS_LIST = "*, game_players(*)";
-/** The page's Db, on its own client: each function sends the query the page sent on that client before. */
+/** The page's Db, on its own client: each function sends one query on that client. */
 function makeTheDbFromItsClient(client) {
 	return {
 		theDatabasesVersion: { askTheDatabaseItsVersion: () => client.rpc("kc_db_version") },
@@ -183,7 +182,6 @@ function makeTheDbFromItsClient(client) {
 		thePlayersGames: {
 			theTurnAndStateOfTheseGames: (games) => client.from("games").select("id,turn,status").in("id", games),
 			theseGamesForTheirCards: (games) => client.from("games").select("id,name,gm_user_id,status,turn,max_players,created_at,meta").in("id", games),
-			theseGamesEveryColumn: (games) => client.from("games").select("id,name,status,turn,game_state").in("id", games),
 			theGamesInSetup: () => client.from("games").select("id,name,gm_user_id,game_state,max_players").eq("status", "setup"),
 			thisGamesWorldAndState: (game) => client.from("games").select("game_state,status").eq("id", game).single(),
 			thisGameForItsReport: (game) => client.from("games").select("id,name,gm_user_id,status,turn,max_players,block_eliminated_msgs").eq("id", game).single(),
@@ -219,11 +217,8 @@ function makeTheDbFromItsClient(client) {
 		theGameMastersGames: {
 			oneGamesMeta: () => client.from("games").select("id,meta").limit(1),
 			theGamesThisGameMasterRunsNewestFirst: (gameMaster) => client.from("games").select(A_GAME_IN_THE_GAME_MASTERS_LIST).eq("gm_user_id", gameMaster).order("created_at", { ascending: false }),
-			theGamesThisGameMasterRunsNewestFirstEveryColumn: (gameMaster) => client.from("games").select(EVERY_COLUMN_OF_A_GAME_IN_THE_GAME_MASTERS_LIST).eq("gm_user_id", gameMaster).order("created_at", { ascending: false }),
 			everyGameNewestFirstFromRowToRow: (from, to) => client.from("games").select(A_GAME_IN_THE_GAME_MASTERS_LIST).order("created_at", { ascending: false }).range(from, to),
-			everyGameNewestFirstFromRowToRowEveryColumn: (from, to) => client.from("games").select(EVERY_COLUMN_OF_A_GAME_IN_THE_GAME_MASTERS_LIST).order("created_at", { ascending: false }).range(from, to),
 			theActiveGamesThisGameMasterRuns: (gameMaster) => client.from("games").select(A_GAME_IN_THE_GAME_MASTERS_LIST).eq("gm_user_id", gameMaster).eq("status", "active"),
-			theActiveGamesThisGameMasterRunsEveryColumn: (gameMaster) => client.from("games").select(EVERY_COLUMN_OF_A_GAME_IN_THE_GAME_MASTERS_LIST).eq("gm_user_id", gameMaster).eq("status", "active"),
 			thisGameWithItsRealms: (game) => client.from("games").select("id,name,gm_user_id,status,turn,max_turns,game_state,created_at,max_players,meta,block_eliminated_msgs, game_players(id,game_id,user_id,player_index,display_name,invite_code,orders_submitted,turn_report,orders)").eq("id", game).single(),
 			makeThisGame: (game) => client.from("games").insert(game).select("id").single(),
 			thisGamesTurnAndWorld: (game) => client.from("games").select("id,turn,game_state").eq("id", game).single(),
@@ -252,6 +247,14 @@ function makeTheDbFromItsClient(client) {
 				orders: null,
 				orders_submitted: false
 			}).eq("game_id", game),
+			saveThisTurnAndKeepIt: (game, turn, save, kept) => client.rpc("save_turn", {
+				p_game: game,
+				p_turn: turn,
+				p_new_state: save.game_state,
+				p_meta: save.meta ?? null,
+				p_status: save.status,
+				p_kept: { ...kept }
+			}),
 			saveThisGameWhileOnThisTurnAndAnswerItsId: (game, turn, change) => client.from("games").update(change).eq("id", game).eq("turn", turn).select("id").maybeSingle(),
 			giveThisRealmItsTurnReport: (realm, report) => client.from("game_players").update({ turn_report: report }).eq("id", realm),
 			writeThisLog: (log) => client.from("turn_logs").insert(log),
@@ -764,7 +767,7 @@ var CHECK_WHEN_SHOWN_AT_MOST_EVERY_MS = 6e4;
 /** A newer version counts this long after this page first sees it. */
 var COUNTS_AFTER_MS = 6e5;
 var isRecord = (v) => typeof v === "object" && v !== null && !Array.isArray(v);
-/** `value` as version.json, or null if it isn't one. Read by hand: Zod isn't in the pages' bundles yet (P1-15). */
+/** `value` as version.json, or null if it isn't one. Read by hand: Zod isn't in the pages' bundles. */
 function publishedVersionFrom(value) {
 	if (!isRecord(value) || typeof value["commit"] !== "string" || !isRecord(value["pages"])) return null;
 	const time = value["time"];
@@ -805,7 +808,7 @@ function whatVersionJsonSaysOf(page, published, firstSeen, now) {
 	};
 }
 var firstSeen = /* @__PURE__ */ new Map();
-var lastCheckedAt = -Infinity;
+var lastCheckedAt = -1e400;
 /** The newer version of this page that `published` names, if it has counted for 10 minutes by `now`: the deploy's
 *  version.json, else null. Records when this page first saw it. */
 function newerVersionIn(published, now) {
