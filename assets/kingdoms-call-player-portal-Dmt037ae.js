@@ -4707,7 +4707,7 @@ var KC_UNIT_CLASS = {
 		"Great Turtles"
 	]
 };
-var KC_THE_POOR_SEAS_BEASTS_DEALT_TURN_ABOUT_WITH_THEIR_RACE_TAGS = [{
+var KC_THE_BEASTS_OF_THE_POOR_SEAS_WITH_THEIR_RACE_TAGS = [{
 	type: "Whale Cohort",
 	raceTag: "Primal:Whale"
 }, {
@@ -5013,14 +5013,6 @@ var KC_ITEM_SLOT_CAP = {
 	ring: 2,
 	amulet: 1,
 	combat: 2
-};
-var KC_ITEM_RACE_ALIAS = {
-	Elf: "Elven",
-	Elves: "Elven",
-	Dwarf: "Dwarven",
-	Dwarves: "Dwarven",
-	Orc: "Orcish",
-	Orcs: "Orcish"
 };
 var KC_RUMOUR_COST_BY_POWER = {
 	Weak: 1,
@@ -5357,7 +5349,6 @@ function makeTheDbFromItsClient(client) {
 		thePlayersGames: {
 			theTurnAndStateOfTheseGames: (games) => client.from("games").select("id,turn,status").in("id", games),
 			theseGamesForTheirCards: (games) => client.from("games").select("id,name,gm_user_id,status,turn,max_players,created_at,meta").in("id", games),
-			theseGamesEveryColumn: (games) => client.from("games").select("id,name,status,turn,game_state").in("id", games),
 			theGamesInSetup: () => client.from("games").select("id,name,gm_user_id,game_state,max_players").eq("status", "setup"),
 			thisGamesWorldAndState: (game) => client.from("games").select("game_state,status").eq("id", game).single(),
 			thisGameForItsReport: (game) => client.from("games").select("id,name,gm_user_id,status,turn,max_players,block_eliminated_msgs").eq("id", game).single(),
@@ -5423,6 +5414,14 @@ function makeTheDbFromItsClient(client) {
 				orders: null,
 				orders_submitted: false
 			}).eq("game_id", game),
+			saveThisTurnAndKeepIt: (game, turn, save, kept) => client.rpc("save_turn", {
+				p_game: game,
+				p_turn: turn,
+				p_new_state: save.game_state,
+				p_meta: save.meta ?? null,
+				p_status: save.status,
+				p_kept: { ...kept }
+			}),
 			saveThisGameWhileOnThisTurnAndAnswerItsId: (game, turn, change) => client.from("games").update(change).eq("id", game).eq("turn", turn).select("id").maybeSingle(),
 			giveThisRealmItsTurnReport: (realm, report) => client.from("game_players").update({ turn_report: report }).eq("id", realm),
 			writeThisLog: (log) => client.from("turn_logs").insert(log),
@@ -7471,12 +7470,12 @@ function whyAHeroMayNotMakeATradePact(facts) {
 // src/engine/rules-on-plain-values/unit-types-and-base-strength.ts
 var UNIT_TYPE_WORD_OF = KC_UNIT_TYPE;
 function unitTypeOf(armyType) {
-	return typeof KC_UNIT_TYPE !== "undefined" && UNIT_TYPE_WORD_OF[armyType] || "infantry";
+	return UNIT_TYPE_WORD_OF[armyType] ?? "infantry";
 }
 var UNIT_BASE_STR = { ...KC_UNIT_BASE_STR };
 var UNIT_Q_MULT = { ...KC_UNIT_Q_MULT };
 function unitBaseStrength(army) {
-	return (UNIT_BASE_STR[army.type] || KC_THE_STRENGTH_OF_A_UNIT_THE_TABLES_DONT_HOLD.theBaseStrength) * (UNIT_Q_MULT[army.quality || "Average"] || KC_THE_STRENGTH_OF_A_UNIT_THE_TABLES_DONT_HOLD.theQualitysFactor);
+	return ((UNIT_BASE_STR[army.type] ?? 0) || KC_THE_STRENGTH_OF_A_UNIT_THE_TABLES_DONT_HOLD.theBaseStrength) * ((UNIT_Q_MULT[(army.quality ?? "") || "Average"] ?? 0) || KC_THE_STRENGTH_OF_A_UNIT_THE_TABLES_DONT_HOLD.theQualitysFactor);
 }
 // src/engine/rules-on-plain-values/bind-the-bones-the-skeletal-companies-with-the-king-that-rise-strongest-first.ts
 /** The row's numbers: the price of a company and the highest tier a company rises to. */
@@ -7502,12 +7501,13 @@ function theCompaniesBindTheBonesRaises(theCompanies, theTreasury) {
 	};
 }
 // src/engine/rules-on-plain-values/a-games-settings-read-from-its-row.ts
+var isMarkedByItsVersion = (m) => typeof m === "object" && m !== null && "v" in m && !!m.v;
 function gameMetaOf(game) {
-	if (!game || game.meta == null) return null;
+	if (game?.meta == null) return null;
 	try {
 		const m = typeof game.meta === "string" ? JSON.parse(game.meta) : game.meta;
-		return m && typeof m === "object" && m.v ? m : null;
-	} catch (e) {
+		return isMarkedByItsVersion(m) ? m : null;
+	} catch {
 		return null;
 	}
 }
@@ -7663,7 +7663,7 @@ function alignDistP(a, b) {
 	return Math.abs(i - j);
 }
 function heroSkillTotal(ch) {
-	return Object.values(ch && ch.skills || {}).reduce((s, v) => s + (v || 0), 0);
+	return Object.values(ch?.skills ?? {}).reduce((s, v) => s + (v ?? 0), 0);
 }
 function heroSkillWage(ch) {
 	const { theSkillPointsForEachGold, theGoldTheSkillPremiumTakesOff } = KC_A_HEROS_WAGE_IN_SERVICE;
@@ -7700,7 +7700,7 @@ function isAirCarriable(a) {
 	return true;
 }
 function getFlyCapability(armies) {
-	armies = (armies || []).filter((a) => a && !a._phantom);
+	armies = (armies ?? []).filter((a) => a && !a._phantom);
 	if (armies.length === 0) return false;
 	let carriers = 0, carried = 0, sawSelfFlier = false;
 	for (const a of armies) {
@@ -8645,29 +8645,26 @@ var ITEM_SLOT_OF = {
 	"Legionnaire's Mark": "amulet"
 };
 var _ITEM_ALT_BASE = {};
-Object.entries(_ITEM_NAME_ALTS).forEach(([base, alts]) => alts.forEach((a) => {
-	_ITEM_ALT_BASE[a] = base;
-}));
+Object.entries(_ITEM_NAME_ALTS).forEach(([base, alts]) => {
+	alts.forEach((a) => {
+		_ITEM_ALT_BASE[a] = base;
+	});
+});
 /** The shields' base names, which content lists. */
 var _SHIELD_BASES = new Set(THE_SHIELDS_KNOWN_BY_THEIR_BASE_NAMES);
 function itemSlot(it) {
 	if (!it) return null;
-	if (_SHIELD_BASES.has(_ITEM_ALT_BASE[it.name] || it.name)) return "shield";
-	if (it.effect && it.effect.stat === THE_STAT_OF_A_COMBAT_ITEM) return "combat";
-	if (it.effect && it.effect.stat === THE_STAT_OF_THE_MITHRIL_SUIT) return "armour";
-	if (it.slot !== void 0) return it.slot || null;
+	if (_SHIELD_BASES.has(_ITEM_ALT_BASE[it.name] ?? it.name)) return "shield";
+	if (it.effect?.stat === THE_STAT_OF_A_COMBAT_ITEM) return "combat";
+	if (it.effect?.stat === THE_STAT_OF_THE_MITHRIL_SUIT) return "armour";
+	if (it.slot !== void 0) return (it.slot ?? "") || null;
 	const altBase = _ITEM_ALT_BASE[it.name];
-	return ITEM_SLOT_OF[it.name] || (altBase === void 0 ? void 0 : ITEM_SLOT_OF[altBase]) || null;
-}
-var _ITEM_RACE_ALIAS = { ...KC_ITEM_RACE_ALIAS };
-function itemRaceOf(it) {
-	const r = it && it.race;
-	return r ? _ITEM_RACE_ALIAS[r] || r : r;
+	return ITEM_SLOT_OF[it.name] ?? (altBase === void 0 ? void 0 : ITEM_SLOT_OF[altBase]) ?? null;
 }
 function itemUsableBy(it, c) {
 	if (!it) return false;
-	if (it.race && (!c || c.race !== itemRaceOf(it))) return false;
-	if (it.alignment && (!c || c.alignment !== it.alignment)) return false;
+	if (it.race && c?.race !== it.race) return false;
+	if (it.alignment && c?.alignment !== it.alignment) return false;
 	return true;
 }
 /** The items a hero uses: each he may use (his race's and alignment's), and of those that take a slot, the ones he
@@ -8994,7 +8991,8 @@ var MINOR_TITLES = [
 		howTheHolderIsFound: {
 			theMeasure: "the companies he leads",
 			ofWhichKind: "any"
-		}
+		},
+		itsHolderCutsHisRealmsCompanyWages: true
 	},
 	{
 		key: "cavalier",
@@ -9491,14 +9489,14 @@ var THE_BANDS_A_HEROS_FAME_IS_TOLD_IN = [
 	THE_LOWEST_BAND_A_HEROS_FAME_IS_TOLD_IN
 ];
 function theBandAHerosFameIsToldIn(level) {
-	const l = level || 0;
+	const l = level ?? 0;
 	return THE_BANDS_A_HEROS_FAME_IS_TOLD_IN.find((band) => l >= band.theLeastLevel) ?? THE_LOWEST_BAND_A_HEROS_FAME_IS_TOLD_IN;
 }
 function skillFameLabelM(level) {
 	return theBandAHerosFameIsToldIn(level).words;
 }
 function topSkillOf(char) {
-	const skills = Object.entries(char && char.skills || {}).filter(([, v]) => v > 0);
+	const skills = Object.entries(char?.skills ?? {}).filter(([, v]) => v > 0);
 	if (!skills.length) return null;
 	const maxLevel = Math.max(...skills.map(([, v]) => v));
 	const tied = skills.filter(([, v]) => v === maxLevel);
@@ -10043,7 +10041,7 @@ function theDuelStanceAVowsBondHoldsAHeroTo(hero) {
 	}
 	return null;
 }
-// src/engine/rules-on-plain-values/the-company-a-call-to-arms-musters-a-blood-offerings-companies-and-a-consecrations-checks.ts
+// src/engine/rules-on-plain-values/a-blood-offerings-companies-and-a-consecrations-checks.ts
 /** Whether a Blood Offering may take a company, to give or to raise: one borrowed for a while (summoned, charmed), a
 *  Wild Hunt beast or a skeleton can be neither offered nor raised. */
 function aBloodOfferingMayTakeTheCompany(a) {
@@ -10574,7 +10572,8 @@ function aSkillAtThisLevelIsPractisedNoFurther(theLevelHeHolds) {
 function theBaseChanceAPracticeAloneRaisesASkill(theLevelHeHolds) {
 	return Number(THE_PERCENT_CHANCE_A_PRACTICE_ALONE_RAISES_A_SKILL_FROM_EACH_LEVEL[Math.min(theLevelHeHolds, 4)]) / 100;
 }
-/** Perseverance: each practice he failed this turn multiplies his next practice's chance by 1.2. */
+/** Perseverance: each practice of a skill he failed this turn multiplies his next practice of that same skill by 1.2
+*  (R-572). */
 function thePerseveranceOfAHeroWhoFailedPracticesThisTurn(thePracticesHeFailedThisTurn) {
 	return Math.pow(1.2, thePracticesHeFailedThisTurn);
 }
@@ -10594,7 +10593,7 @@ function isAHeroAQuickLearnerByHisRaceAndHisRealms(theHerosRace, theRealmsRace) 
 	return THE_RACE_GIFTS_IN_PLAY.includes("quick-learners") && theHerosRace === theGift.race && theRealmsRace === theGift.race;
 }
 /** The chance (0 to 1) a hero practising alone raises his skill: the base by the level he holds, plus what his realm's
-*  discoveries add, times his perseverance and his quick learners' share. Peers and a mentor work on top of it. */
+*  discoveries add, times his perseverance (his failures at this skill this turn) and his quick learners' share. Peers and a mentor work on top of it. */
 function theChanceAHeroPractisingAloneRaisesHisSkill(theLevelHeHolds, whatHisRealmsDiscoveriesAdd, thePracticesHeFailedThisTurn, isHeAHumanOfAHumanRealm) {
 	return (theBaseChanceAPracticeAloneRaisesASkill(theLevelHeHolds) + whatHisRealmsDiscoveriesAdd) * thePerseveranceOfAHeroWhoFailedPracticesThisTurn(thePracticesHeFailedThisTurn) * theShareAQuickLearnerPractisesAt(isHeAHumanOfAHumanRealm);
 }
@@ -10621,6 +10620,12 @@ function doesTheWoodProvideForACompany(hisRealmsAlignment, theTerrainHisHostStan
 /** The wage a beast pays under a Druid: half (his row's share), rounded down, at least his row's least wage (1g). */
 function theWageABeastPaysUnderADruid(theWage) {
 	return Math.max(THE_DRUIDS_HALF.theLeastWage, Math.floor(theWage * THE_DRUIDS_HALF.theShareOfThePriceAndTheWage));
+}
+/** Whether a hero of these minor titles cuts his realm's company wages (the Host-Leader does), as each title's row says:
+*  the army card and the order form's ledger ask it of the titles the report names. The turn asks the minor titles'
+*  registry (aHerosTitlesCutHisRealmsCompanyWages), and a unit case holds the two alike for every title. */
+function doTheseMinorTitlesCutTheirHoldersRealmsCompanyWages(theTitlesHeHolds) {
+	return MINOR_TITLES.some((row) => row.itsHolderCutsHisRealmsCompanyWages === true && (theTitlesHeHolds ?? []).some((t) => t?.key === row.key));
 }
 /** The Host-Leader's cut (R-172, his perk's words "−1 per unit (min 1)"): his row's gold off each company he saves on,
 *  but none of them below his row's least wage (1g), so a company that pays 1g after its other cuts still pays 1g; the
@@ -10710,18 +10715,6 @@ function theWageACompanyPaysUnderTheShieldOfTheRealm(facts) {
 		theWage: theWholeGolds,
 		theHalfGoldsCarried: theCarry
 	};
-}
-// src/engine/rules-on-plain-values/whether-a-realm-has-conceded.ts
-/** Whether a declaration (war, or a Treat) may stand, as far as a realm being out of the game decides it. A
-*  realm that is extinguished (its king fallen, no land) is closed to every declaration, and makes none. A realm that
-*  has conceded declares nothing; war may still be declared on it, to take its land, and nothing else: no Treat. The
-*  turn asks it of every declaration it reads (at the turn's end, and for a war without warning); the order form's
-*  Diplomacy card asks it for the controls it offers. */
-function mayADeclarationStandThoughARealmIsOut(theDeclaration) {
-	if (theDeclaration.itsSenderIsExtinguished || theDeclaration.theRealmItNamesIsExtinguished) return false;
-	if (theDeclaration.itsSenderHasConceded) return false;
-	if (theDeclaration.theRealmItNamesHasConceded) return theDeclaration.itIsOfWar;
-	return true;
 }
 // src/engine/rules-on-plain-values/the-creeds-that-war-without-warning-and-the-creeds-that-may-not-ally.ts
 /** Whether a row of the list is of the alignment (an alignment no row holds, or none, is not). */
@@ -11364,6 +11357,13 @@ function whatAMarchsOrderNames(target) {
 		by: "province",
 		provinceId: parseInt(target.startsWith("prov:") ? target.slice(5) : target)
 	};
+}
+// src/engine/rules-on-plain-values/a-march-ordered-only-if-the-battle-before-it-was-won.ts
+/** What a march's extra choice holds when its box is ticked. */
+var THE_MARK_OF_A_MARCH_ORDERED_ONLY_IF_WON = "only-if-won";
+/** Whether a march's extra choice says "only if I won the battle before it". */
+function isAMarchOrderedOnlyIfWon(extra) {
+	return extra === THE_MARK_OF_A_MARCH_ORDERED_ONLY_IF_WON;
 }
 // src/engine/rules-on-plain-values/whether-a-race-is-the-wilds-or-one-of-its-sub-races.ts
 /** Whether a race is the wild's (THE_RACE_OF_THE_WILD, `Primal`) or one of its sub-races (`Primal:Wolf`): any race
@@ -12497,6 +12497,31 @@ function theWageAHeroForHireDrawsATurnOnceHired(h, thePrice, report) {
 function theHireListsWordsForAHerosPriceAndWage(h, thePrice, report) {
 	return aHerosPriceThenHisWage(thePrice, theWageAHeroForHireDrawsATurnOnceHired(h, thePrice, report));
 }
+/** The wandering hero an order picks for hire, by his id: a Hire Hero's target, or a Broker's `hire:` one (null: the
+*  order hires no one, or no hero is chosen yet). */
+function theHeroAnOrderPicksForHire(action, target) {
+	const itsTarget = inWords$1(theFieldOrNoWords(target));
+	if (action === "Hire Hero") return /^\d+$/.exec(itsTarget)?.[0] ?? null;
+	if (action === "Broker") return /^hire:(\d+)$/.exec(itsTarget)?.[1] ?? null;
+	return null;
+}
+/** The heroes for hire that an order of the phase `ph` can't hire, by their ids: the hero who gives it (`giverId`), when
+*  he is himself hired, raised or charmed this turn (his card's id names him, `hired_77_via_1_ph0`), and each hero the
+*  realm's orders pick for hire in an earlier phase. By then each serves the realm, so the turn would refuse the hire. */
+function theHeroesAHireInAPhaseCannotReach(report, orders, giverId, ph) {
+	const outOfReach = /* @__PURE__ */ new Set();
+	const himself = /^(?:hired|resurrect|charm)_(\d+)_via_/.exec(String(giverId))?.[1];
+	if (himself !== void 0) outOfReach.add(himself);
+	const theHeroes = report?.characters ?? [];
+	for (const c of theHeroes) {
+		if (!c || c.alive === false) continue;
+		for (let earlier = 0; earlier < ph; earlier++) {
+			const picked = theHeroAnOrderPicksForHire(theOrderField(orders, "action", c.id, earlier)?.value, theOrderField(orders, "target", c.id, earlier)?.value);
+			if (picked !== null) outOfReach.add(picked);
+		}
+	}
+	return outOfReach;
+}
 function theTreasuryLedgerOnTheseOrders(report, orders) {
 	const rep = report ?? {};
 	const k = rep.kingdom ?? {};
@@ -12514,7 +12539,8 @@ function theTreasuryLedgerOnTheseOrders(report, orders) {
 		mercs: mk(),
 		heroes: mk(),
 		intel: mk(),
-		other: mk()
+		other: mk(),
+		ransoms: mk()
 	};
 	const heroesAvail = Object.values(rep.provinceOrderData ?? {}).flatMap((pd) => pd?.availableHeroes ?? []);
 	const hired = /* @__PURE__ */ new Set(), mercsTaken = /* @__PURE__ */ new Set();
@@ -12569,7 +12595,7 @@ function theTreasuryLedgerOnTheseOrders(report, orders) {
 				const musters = whereTheCompaniesAHerosRecruitRaisesMusterOnTheseOrders(report, orders, c, ph, ticks);
 				const leader = theHeroAsTheLedgerReadsHim(musters.dest);
 				const hisBeastsPayHalfWages = aLeadersBeastsPayHalfWages(masteryLvlP(leader, "druid", k.alignment) >= 6, () => !!k.itsDruidicWonderHalvesItsBeastsWages);
-				const heIsTheHostLeader = (leader.minorHeld ?? []).some((t) => t?.key === "hostleader");
+				const heIsTheHostLeader = doTheseMinorTitlesCutTheirHoldersRealmsCompanyWages(leader.minorHeld);
 				const mustersOnItsOwnGround = loc != null && theOwnedProvinces.has(loc.id);
 				const theWageOf = (type, joinsTheColumn) => {
 					const halved = joinsTheColumn && (hisBeastsPayHalfWages && aCompanyIsABeastADruidHalves(type) || doesTheWoodProvideForACompany(k.alignment, pd?.terrain, type));
@@ -12664,6 +12690,12 @@ function theTreasuryLedgerOnTheseOrders(report, orders) {
 			}
 		}
 	});
+	for (const c of theHeroesAsTheirGuardReadsThem) {
+		if (c?.captive?.price === void 0 || !orders.ransoms?.includes(String(c.id))) continue;
+		cats.ransoms.g += c.captive.price;
+		cats.ransoms.n++;
+		cats.ransoms.wage += c.wageATurn ?? 0;
+	}
 	const spend = Object.values(cats).reduce((s, x) => s + x.g, 0);
 	const newWages = Object.values(cats).reduce((s, x) => s + x.wage, 0);
 	const gold = (k.gold ?? 0) || 0, tax = (k.taxIncome ?? 0) || 0;
@@ -12735,7 +12767,7 @@ function theNoteUnderAnOrderThatQuotesItsChance(report, orders, c, action, ph) {
 			const hisLevels = c.skills ?? {};
 			const lvl = sel ? (hisLevels[sel] ?? 0) || 0 : null;
 			const scale = `Chance falls as mastery grows: ${by.map((v, i) => `${String(v)}% at ${String(i)}`).join(", ")}.`;
-			const extra = `Practising alongside someone of equal level adds half again; anyone of HIGHER level teaches you, and the lesson cannot fail. A run of failures makes the next attempt likelier.`;
+			const extra = `Practising alongside someone of equal level adds half again; anyone of HIGHER level teaches you, and the lesson cannot fail. Each failure this turn makes the next attempt at the same skill likelier.`;
 			if (lvl == null) return chanceLine(`${scale} ${extra}`);
 			const label = (SKILL_LABELS[String(sel)] ?? "") || sel;
 			if (aSkillAtThisLevelIsPractisedNoFurther(lvl)) return chanceLine(kcHtml`No roll is made: practice raises a skill only to level 5, and ${label} is at ${lvl}. Higher levels come only from experience in the field.`);
@@ -12891,7 +12923,7 @@ function itemTierTagP(it) {
 }
 function itemBoundTag(it, c) {
 	if (!it || !it.race && !it.alignment) return "";
-	const who = it.race ? `${String(itemRaceOf(it))} characters` : `${String(it.alignment)} characters`;
+	const who = it.race ? `${it.race} characters` : `${String(it.alignment)} characters`;
 	return itemUsableBy(it, c) ? "" : kcHtml` <span style="color:#7a1010;font-size:.72rem">[${who} only — unusable by this character]</span>`;
 }
 function itemSlotTag(it, c) {
@@ -13002,7 +13034,7 @@ function renderConcede() {
 	const w = document.getElementById("concede-wrap");
 	if (!w) return;
 	if ((currentReport?.kingdom ?? {}).conceded) {
-		w.innerHTML = `<div style="background:#eee;border:1px solid #999;border-radius:3px;padding:6px 8px;color:#231e16">\u{1F3F3} <strong>Your realm has conceded.</strong> Your heroes hold their ground and take no further orders.</div>`;
+		w.innerHTML = `<div style="background:#eee;border:1px solid #999;border-radius:3px;padding:6px 8px;color:#231e16">\u{1F3F3} <strong>Your realm has conceded.</strong> It is out of the game, and you give no more orders.</div>`;
 		return;
 	}
 	w.innerHTML = concedeGame ? `<div style="background:#fdeaea;border:1px solid var(--crimson);border-radius:3px;padding:6px 8px">\u{1F3F3} <strong>You will CONCEDE the game with these orders.</strong> This cannot be undone once the turn runs. <button type="button" onclick="setConcede(false)" style="margin-left:6px;font-size:.7rem;padding:2px 8px;cursor:pointer">Cancel</button></div>` : `<button type="button" onclick="setConcede(true)" style="font-family:'Cinzel',serif;font-size:.66rem;padding:4px 10px;border:1px solid #999;background:#f4f0e6;color:#2a2419;border-radius:2px;cursor:pointer" title="Withdraw your realm from the game">\u{1F3F3} Concede the game\u2026</button>`;
@@ -13377,7 +13409,7 @@ function theArmyCardsFiguresOfAColumn(arr, c, report) {
 	const theWagesTheReportGives = arr.flatMap((a) => a.theWageItPays === void 0 ? [] : [a.theWageItPays]);
 	if (theWagesTheReportGives.length === arr.length) {
 		const theirSum = theWagesTheReportGives.reduce((s, w) => s + w, 0);
-		totalCost = (c.minorHeld ?? []).some((t) => t?.key === "hostleader") ? theHostLeadersCut(theirSum, theWagesTheReportGives).theWagesLeft : theirSum;
+		totalCost = doTheseMinorTitlesCutTheirHoldersRealmsCompanyWages(c.minorHeld) ? theHostLeadersCut(theirSum, theWagesTheReportGives).theWagesLeft : theirSum;
 	}
 	return {
 		druLevel,
@@ -13430,7 +13462,7 @@ var WHERE_A_SUB_RACES_NAME_BEGINS = theWildsSubRaceOf("").length;
 var theClassWordOfAUnitType = (theType) => CREATURE_ARMIES.has(theType) ? A_CREATURE : MONSTER_ARMIES.has(theType) ? A_MONSTER : null;
 /** Each wild beast's unit type and its sub-race: the primal roster's (PRIMAL_ARMY_DEFS_P) and the poor seas' beasts'
 *  (the Whale Cohort's `Primal:Whale`). */
-var THE_WILDS_UNIT_TYPES_AND_THEIR_SUB_RACES = [...Object.entries(PRIMAL_ARMY_DEFS_P).map(([theType, theDef]) => [theType, theDef.race]), ...KC_THE_POOR_SEAS_BEASTS_DEALT_TURN_ABOUT_WITH_THEIR_RACE_TAGS.map((theBeast) => [theBeast.type, theBeast.raceTag.slice(WHERE_A_SUB_RACES_NAME_BEGINS)])];
+var THE_WILDS_UNIT_TYPES_AND_THEIR_SUB_RACES = [...Object.entries(PRIMAL_ARMY_DEFS_P).map(([theType, theDef]) => [theType, theDef.race]), ...KC_THE_BEASTS_OF_THE_POOR_SEAS_WITH_THEIR_RACE_TAGS.map((theBeast) => [theBeast.type, theBeast.raceTag.slice(WHERE_A_SUB_RACES_NAME_BEGINS)])];
 /** Each primal sub-race's class as players read it (`Stone Giant` a Creature, `Cave Troll` a Monster), from its unit's
 *  class in content; and two names an older report holds, before the renames of 2026-10-13 (the Giant Eagles
 *  became Thunderbirds, the Leviathans' waters the Kraken's: an old save's upgrade renames them). */
@@ -13864,7 +13896,7 @@ var MAP_SYM = {
 		text: true,
 		fill: null,
 		legend: "#c8922a",
-		label: "your army in the field"
+		label: "an army in the field, in its realm's colour: yours, and the largest other host you can see (grey: a local chieftain's or a wandering hero's)"
 	},
 	consecrate: {
 		glyph: "✨",
@@ -13918,6 +13950,17 @@ var theMapSymbolsByKey = MAP_SYM;
 function isADarkColour(colour) {
 	const rgb = _hexRgb(colour);
 	return rgb !== null && _relLum(rgb) < .1;
+}
+/** The brightness (WCAG's relative luminance, 0 to 1) at which a colour stands out as much from black as from white. */
+var THE_BRIGHTNESS_AS_FAR_FROM_BLACK_AS_FROM_WHITE = .179;
+/** The drop shadow that makes a map icon stand out (an SVG filter): black behind an icon drawn in a lighter colour,
+*  white behind one in a darker. Every icon of the map with a shadow takes it from here. `colour`: the one the icon is
+*  drawn in (#rrggbb); an emoji's own picture has none (the sparkles, the moon and the Wonder, all pale): black.
+*  `blur`: its spread in the map's units; `strength`: its opacity. */
+function theShadowBehindAMapIcon(colour, blur, strength = 1) {
+	const rgb = _hexRgb(colour);
+	const itIsDark = rgb !== null && _relLum(rgb) < THE_BRIGHTNESS_AS_FAR_FROM_BLACK_AS_FROM_WHITE;
+	return `drop-shadow(0 0 ${String(blur)}px rgba(${itIsDark ? "255,255,255" : "0,0,0"},${String(strength)}))`;
 }
 function mapSymSvg(el, sym, fill) {
 	const f = fill ?? sym.fill;
@@ -14065,7 +14108,7 @@ function terrorNoteP(pd, light) {
 	const whose = t.byYou ? " of your own" : t.itsRealmsName ? ` of ${t.itsRealmsName}\u2019s` : t.itsRealmsName === null ? " of a realm you have not met" : "";
 	const against = t.byYou ? "you and your allies" : t.itsRealmsName ? `${t.itsRealmsName} and its allies` : t.itsRealmsName === null ? "that realm and its allies" : "its realm and its allies";
 	const theTurns = t.theTurnsAtWhoseStartItsStacksFade ?? [];
-	const howLong = theTurns.length ? `. ${whenTheStacksOfTerrorFade(theTurns)}` : ", each stack for three turns, or until the province changes hands";
+	const howLong = !t.byYou ? `; ${Number(t.stacks) === 1 ? "it goes" : "all go"} if the province changes hands` : theTurns.length ? `. ${whenTheStacksOfTerrorFade(theTurns)}` : ", each stack for three turns, or until the province changes hands";
 	return kcHtml`<br><span style="color:${col}">\u{1F480} Terror ${String(t.pct)}% \u2014 ${String(t.stacks)} stack${t.stacks !== 1 ? "s" : ""}${whose}: its defenders fight at \u2212${String(t.pct)}% against ${against}${howLong}</span>`;
 }
 function _grandDesignNote(pd) {
@@ -14222,24 +14265,15 @@ function deadHeroRealmTagP(h, report, optsHanded) {
 function theGameMayOnlyDeclareWar(report) {
 	return report?.diplomacy?.warOnly === true;
 }
-/** Whether war may be declared on a realm the card lists, as far as its being out of the game decides it: on a
-*  realm that has conceded, yes; on one that is extinguished, never. The turn's own rule, asked of the reader's realm
-*  as one still in the game (a realm that is out sends no declaration). */
-function warMayBeDeclaredOnARealmThatIsOutOrIn(k) {
-	return mayADeclarationStandThoughARealmIsOut({
-		itIsOfWar: true,
-		itsSenderIsExtinguished: false,
-		itsSenderHasConceded: false,
-		theRealmItNamesIsExtinguished: !!k.eliminated,
-		theRealmItNamesHasConceded: !!k.conceded
-	});
-}
+/** Whether a realm the card lists is out of the game (it conceded, R-576, or its dynasty is extinguished): no declaration
+*  can be made on it, as the turn's own rule has it (mayADeclarationStandThoughARealmIsOut). */
+var isTheRealmOutOfTheGame = (k) => Boolean(k.conceded) || Boolean(k.eliminated);
 function renderDiplomacy(report) {
 	_renderDiplomacyInto(document.getElementById("report-diplomacy"), report, false);
 	_renderDiplomacyInto(document.getElementById("orders-diplomacy"), report, true);
 }
 function setConcede(v) {
-	if (v && !confirm("Concede the game?\n\nYour realm withdraws for good: from the turn this is submitted your heroes will only Defend, you send no private dispatches until the game is over, and you can never rejoin. If every other realm has conceded, or all those left are one alliance, the game ends at once and the results are shown.\n\nSubmit your orders to confirm.")) return;
+	if (v && !confirm("Concede the game?\n\nYour realm withdraws for good. Before any hero moves this turn, your king leaves the game, your provinces become neutral again, held by the units in them, and your heroes serve you no longer. You send no private dispatches until the game is over, and you can never rejoin. If every other realm has conceded, or all those left are one alliance, the game ends at once and the results are shown.\n\nSubmit your orders to confirm.")) return;
 	concedeGame = !!v;
 	renderConcede();
 	if (currentReport) renderDiplomacy(currentReport);
@@ -14256,12 +14290,12 @@ function _renderDiplomacyInto(el, report, withControlsAsked) {
 	if (warOnly) {
 		for (const [k, v] of Object.entries(theDiplomaticChoices())) if (v === THE_TREAT_DECLARATION) Reflect.deleteProperty(theDiplomaticChoices(), k);
 	}
-	const known = (report?.diplomacy?.known ?? []).filter((k) => !(warOnly && withControls) || warMayBeDeclaredOnARealmThatIsOutOrIn(k) && k.relation !== THE_STATES_TWO_REALMS_STAND_IN.atWar);
+	const known = (report?.diplomacy?.known ?? []).filter((k) => !(warOnly && withControls) || !isTheRealmOutOfTheGame(k) && k.relation !== THE_STATES_TWO_REALMS_STAND_IN.atWar);
 	const _ssUntil = Number(report?.diplomacy?.safeStartUntil) || 0;
 	const _ssLive = Number(report ? (report._liveTurn ?? 0) || report.turn : report) || 1;
 	const safeLocked = _ssUntil > 0 && _ssLive < _ssUntil;
 	if (!known.length && warOnly && withControls && (report?.diplomacy?.known ?? []).length) {
-		el.innerHTML = String(kcHtml`<em style="color:#3a3224;font-size:.85rem">Every realm you have met is at war with you already, or extinguished: there is no realm left to declare war on.</em>`);
+		el.innerHTML = String(kcHtml`<em style="color:#3a3224;font-size:.85rem">Every realm you have met is at war with you already, or out of the game: there is no realm left to declare war on.</em>`);
 		return;
 	}
 	if (!known.length) {
@@ -14276,6 +14310,7 @@ function _renderDiplomacyInto(el, report, withControlsAsked) {
 		const theGoodRealmIs = whoseCreedBindsThisAlliance(reportRead.kingdom?.alignment, k.alignment);
 		return theGoodRealmIs === null ? "" : theBondsOfThisAllianceOnTheDiplomacyCard(k.name ?? "", theGoodRealmIs);
 	};
+	const theCrusadeAgainst = (k) => (reportRead.kingdom?.crusades ?? []).filter((x) => x.against === k.index).map((x) => kcHtml` <span class="pill" style="background:#f3e3b3;color:#5c3d14">✠ Your crusade, since turn ${x.since}</span>`);
 	const pendingLabel = (k) => {
 		const p = theDiplomaticChoices()[String(k.index)];
 		if (p === THE_STATES_TWO_REALMS_STAND_IN.atWar) return k.relation === THE_STATES_TWO_REALMS_STAND_IN.allied ? "Break Alliance" : "Declare War";
@@ -14287,11 +14322,9 @@ function _renderDiplomacyInto(el, report, withControlsAsked) {
 		if (noAllianceWithIt && theDiplomaticChoices()[String(k.index)] === THE_TREAT_DECLARATION) Reflect.deleteProperty(theDiplomaticChoices(), String(k.index));
 		const pending = theDiplomaticChoices()[String(k.index)];
 		let controls;
-		if (k.conceded || k.eliminated) {
-			const warMayBeDeclared = !theReaderIsOut && warMayBeDeclaredOnARealmThatIsOutOrIn(k) && k.relation !== THE_STATES_TWO_REALMS_STAND_IN.atWar && !safeLocked;
-			const warIsPending = warMayBeDeclared && pending === THE_STATES_TWO_REALMS_STAND_IN.atWar;
-			if (pending != null && !warIsPending) Reflect.deleteProperty(theDiplomaticChoices(), String(k.index));
-			controls = kcHtml`<div style="font-size:.78rem;color:#3a3224"><em>${k.eliminated && !k.conceded ? "This dynasty is extinguished" : "This realm has withdrawn from the game"} — there is no court left to treat with${theReaderDeclaresNothing ? "" : !warMayBeDeclaredOnARealmThatIsOutOrIn(k) ? ", and no declaration can be made against it" : k.relation === THE_STATES_TWO_REALMS_STAND_IN.atWar ? ", you are at war with it, and may take its land" : k.relation === THE_STATES_TWO_REALMS_STAND_IN.allied ? safeLocked ? `, and your alliance with it may be broken from the orders for Turn ${String(_ssUntil)}` : ", but your alliance with it may be broken" : safeLocked ? `, and war may be declared on it from the orders for Turn ${String(_ssUntil)}, to take its land` : ", but war may still be declared on it, to take its land"}.</em></div>${!warMayBeDeclared || theReaderConcedes ? "" : warIsPending ? withControls ? kcHtml`<div style="font-size:.8rem;color:#7a1c1c">Pending this turn: <strong>${pendingLabel(k)} — ${k.name}</strong> &nbsp;<button onclick="setDiploChoice(${kcArg(k.index)},null)" style="font-size:.66rem;padding:2px 8px;border:1px solid #999;background:#eee;border-radius:2px;cursor:pointer">cancel</button></div>` : kcHtml`<div style="font-size:.78rem;color:#7a1c1c">Pending this turn: <strong>${pendingLabel(k)}</strong> <span style="color:#3a3224">(change it at the top of your Orders)</span></div>` : withControls ? btn(k.index, THE_STATES_TWO_REALMS_STAND_IN.atWar, k.relation === THE_STATES_TWO_REALMS_STAND_IN.allied ? "Break Alliance" : "Declare War", "#8a1c1c") : ""}`;
+		if (isTheRealmOutOfTheGame(k)) {
+			if (pending != null) Reflect.deleteProperty(theDiplomaticChoices(), String(k.index));
+			controls = kcHtml`<div style="font-size:.78rem;color:#3a3224"><em>${k.conceded ? "This realm has withdrawn from the game" : "This dynasty is extinguished"} — there is no court left to treat with${theReaderDeclaresNothing ? "" : ", and no declaration can be made against it"}.</em></div>`;
 		} else if (safeLocked) {
 			if (pending != null) Reflect.deleteProperty(theDiplomaticChoices(), String(k.index));
 			controls = withControls ? kcHtml`<div style="font-size:.78rem;color:#3a3224"><em>🕊 Safe Start — no Treat or declaration of war may be made until the orders for Turn ${String(_ssUntil)}.</em></div>` : "";
@@ -14306,16 +14339,147 @@ function _renderDiplomacyInto(el, report, withControlsAsked) {
       <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
         <strong style="color:${(reportColour(k.color) ?? "") || "#333"}">${k.name}</strong>
         <span style="font-size:.72rem;color:#332c20">${k.alignment ?? ""}</span>
-        ${k.conceded || k.eliminated ? kcHtml`<span class="pill" style="background:#e6ded0;color:#3a2e18">${k.eliminated && !k.conceded ? "☠ Extinguished" : "🏳 Conceded"}${k.conceded && k.concededTurn ? ` (turn ${String(k.concededTurn)})` : ""}</span>` : relBadge(k.relation)}
+        ${k.conceded || k.eliminated ? kcHtml`<span class="pill" style="background:#e6ded0;color:#3a2e18">${k.eliminated && !k.conceded ? "☠ Extinguished" : "🏳 Conceded"}${k.conceded && k.concededTurn ? ` (turn ${String(k.concededTurn)})` : ""}</span>` : relBadge(k.relation)}${theCrusadeAgainst(k)}
         ${!k.conceded && !k.eliminated && k.offeredUs ? kcHtml`<span class="pill" style="background:#e3eefa;color:#1c3e6a" title="They proposed this last turn. Propose it back this turn to seal it.">🕊 Offered ${k.offeredUs === THE_DIPLOMACY_LADDER.theOverturesKinds.ofPeace ? "peace" : "an alliance"} last turn</span>` : ""}
       </div>
       <div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;align-items:center">${controls}</div>${theBondsOfTheAlliance(k)}
     </div>`;
 	})}${withControls && safeLocked ? kcHtml`<div style="font-size:.72rem;color:#3a3224;margin-top:6px">🕊 <strong>Safe Start:</strong> this is a Safe Start game — diplomacy opens with the orders for <strong>Turn ${String(_ssUntil)}</strong> (this is Turn ${String(_ssLive)}).</div>` : ""}${withControls && !safeLocked ? kcHtml`<div style="font-size:.72rem;color:#3a3224;margin-top:6px">${warOnly ? kcHtml`In a game begun with <strong>three realms or fewer</strong>, <strong>war</strong> is the only declaration: it takes effect on its own, and two realms at war stay at war. There is no peace and no alliance.` : alliancesAllowed ? kcHtml`An <strong>alliance</strong> or <strong>peace</strong> is sealed only if <em>both</em> realms propose it in the same turn; a <strong>declaration of war</strong> takes effect on its own. ${theCreedsThatMayNotAllyOnTheDiplomacyCard()}` : kcHtml`In a realm of so few kings <strong>no alliances</strong> may be forged — you may make <strong>peace</strong> (both must propose it) or <strong>declare war</strong> (on its own).`} ${whenTheDiplomacyCardsChangesApply()} Submit your orders to lodge these declarations.</div>` : ""}`);
 }
+// src/content/the-sight-rules-numbers-an-armys-size-band-spotting-an-enemy-in-an-owned-province-and-a-spys-success.ts
+/** An army's size band (armySizeBand): the most units each band names. None is "no armies"; more than the last band's
+*  most is "a vast host". */
+var THE_MOST_UNITS_EACH_BAND_OF_AN_ARMYS_SIZE_NAMES = {
+	aSmallEscort: 2,
+	aModestBand: 5,
+	aSizeableHost: 9,
+	aLargeHost: 15
+};
+/** An army's size band, as the map, the hero sightings and the intrusion warnings name it, by the band's key (the keys
+*  of the row above, with none and more than the last band's most). */
+var THE_WORDS_OF_EACH_BAND_OF_AN_ARMYS_SIZE = {
+	none: "no armies",
+	aSmallEscort: "a small escort (a few units)",
+	aModestBand: "a modest band",
+	aSizeableHost: "a sizeable host",
+	aLargeHost: "a large host",
+	aVastHost: "a vast host"
+};
+// src/ui/player/the-flags-of-the-hosts-in-a-province-and-the-row-of-marks-they-stand-in.ts
+/** The flag of a local chieftain or a wandering hero: grey, as he serves no realm. Lighter than the realms'
+*  slate, so the two can't be confused. */
+var THE_GREY_OF_A_FLAG_OF_NO_REALM = "#b8b8b8";
+var THE_MOST = THE_MOST_UNITS_EACH_BAND_OF_AN_ARMYS_SIZE_NAMES;
+var THE_WORDS = THE_WORDS_OF_EACH_BAND_OF_AN_ARMYS_SIZE;
+/** The units a host of each rough size is reckoned at: its band's middle, a vast host at its least (as the computer
+*  realms reckon one: R-507). */
+var THE_UNITS_EACH_ROUGH_SIZE_IS_RECKONED_AT = /* @__PURE__ */ new Map([
+	[THE_WORDS.aSmallEscort, Math.round((1 + THE_MOST.aSmallEscort) / 2)],
+	[THE_WORDS.aModestBand, Math.round((THE_MOST.aSmallEscort + 1 + THE_MOST.aModestBand) / 2)],
+	[THE_WORDS.aSizeableHost, Math.round((THE_MOST.aModestBand + 1 + THE_MOST.aSizeableHost) / 2)],
+	[THE_WORDS.aLargeHost, Math.round((THE_MOST.aSizeableHost + 1 + THE_MOST.aLargeHost) / 2)],
+	[THE_WORDS.aVastHost, THE_MOST.aLargeHost + 1]
+]);
+/** The colour of the flag of the largest host in a province that isn't the player's own, or null where the report shows
+*  none: a realm's colour, as its hero's marker has it, or the grey of a hero of no realm. A realm's
+*  size is its heroes' rough sizes added; of two alike, the first seat's flies, a hero of no realm's last. */
+function theColourOfTheOtherHostsFlag(heroes, theRealmsInTheirSeats) {
+	const theRealms = theRealmsInTheirSeats ?? [];
+	const theHosts = /* @__PURE__ */ new Map();
+	(heroes ?? []).forEach((c, i) => {
+		const units = THE_UNITS_EACH_ROUGH_SIZE_IS_RECKONED_AT.get(c.armyBand ?? "") ?? 0;
+		if (c.isOwn || units === 0) return;
+		if (c.isNeutralGuard || c.isWanderer) {
+			theHosts.set(`no realm ${String(i)}`, {
+				colour: THE_GREY_OF_A_FLAG_OF_NO_REALM,
+				units,
+				seat: theRealms.length + 1
+			});
+			return;
+		}
+		if (!c.ownerColor) return;
+		const realm = `realm ${c.ownerName ?? ""} ${c.ownerColor}`;
+		const itsSeat = theRealms.findIndex((k) => k?.color === c.ownerColor);
+		const host = theHosts.get(realm);
+		theHosts.set(realm, {
+			colour: c.ownerColor,
+			units: (host?.units ?? 0) + units,
+			seat: itsSeat < 0 ? theRealms.length : itsSeat
+		});
+	});
+	const [theLargest] = [...theHosts.values()].sort((a, b) => b.units - a.units || a.seat - b.seat);
+	return theLargest?.colour ?? null;
+}
+/** The marks of the bottom-left row, in the order they stand: the fallen hero, the player's flag, the other host's, the
+*  Wonder, the ritual site and the barrow. */
+var THE_ROWS_MARKS = [
+	"dead",
+	"flag",
+	"otherFlag",
+	"wonder",
+	"ritual",
+	"barrow"
+];
+/** Where a flag that stands first in the row stands, from the hex's middle. */
+var THE_PLACE_OF_A_FLAG_THAT_STANDS_FIRST = -14;
+/** How far below the hex's middle the line the row's marks stand on is: their feet stay above the province's name. */
+var THE_LINE_THE_ROWS_MARKS_STAND_ON = 11.75;
+/** The room each mark takes at its full size, with a margin for the wider emoji of other computers' fonts. */
+var THE_ROOM_OF_EACH_MARK = {
+	dead: 4.8,
+	flag: 6.3,
+	otherFlag: 6.3,
+	wonder: 10.8,
+	ritual: 10.8,
+	barrow: 9
+};
+/** Where the row ends, from the hex's middle: short of the race's badge, or of a garrison's shield. */
+var THE_ROWS_END = {
+	withNoGarrison: 11.2,
+	beforeAGarrisonsShield: 6.4
+};
+/** Where each mark of the row stands, from the hex's middle, and the share of its full size it is drawn at: each takes
+*  its own room, and all shrink together where they would pass the row's end. */
+function theRowOfMarks(marks, aGarrisonStandsHere) {
+	const standing = THE_ROWS_MARKS.filter((k) => marks[k]);
+	const across = {};
+	const start = THE_PLACE_OF_A_FLAG_THAT_STANDS_FIRST - THE_ROOM_OF_EACH_MARK.flag / 2;
+	const end = aGarrisonStandsHere ? THE_ROWS_END.beforeAGarrisonsShield : THE_ROWS_END.withNoGarrison;
+	const scale = Math.min(1, (end - start) / standing.reduce((sum, k) => sum + THE_ROOM_OF_EACH_MARK[k], 0));
+	let edge = start;
+	for (const k of standing) {
+		const room = THE_ROOM_OF_EACH_MARK[k] * scale;
+		across[k] = edge + room / 2;
+		edge += room;
+	}
+	return {
+		across,
+		scale
+	};
+}
+/** Where the crossed swords stand, from the hex's middle, and their size: red for a battle, purple for a duel, side by
+*  side where a province saw both. They have the middle of the hex, the one part no other icon takes: below the heroes'
+*  markers, above the bottom row, the capital's crown on their left and holy ground's sparkles on their right. Under
+*  Terror they are smaller, above its skulls. */
+function thePlaceOfTheSwords(aBattle, aDuel, terrorStandsHere) {
+	const size = terrorStandsHere ? 5.2 : 9;
+	const apart = aBattle && aDuel ? size * .46 : 0;
+	return {
+		battle: -apart,
+		duel: apart,
+		down: terrorStandsHere ? -1.8 : 2.2,
+		size
+	};
+}
 // src/ui/player/the-orders-the-form-holds-handed-to-its-forecasts.ts
 function theValueOfAField(el) {
 	return "value" in el ? el.value : void 0;
+}
+/** What an order's extra field holds: its value, but a tick-box's (a Move's "only if I won the battle before it",
+*  R-582) only while it is ticked. */
+function theValueOfAnExtraField(el) {
+	if ("type" in el && el.type === "checkbox" && "checked" in el) return el.checked ? theValueOfAField(el) : "";
+	return theValueOfAField(el);
 }
 /** The value of the page's field with the id `id`, as `document.getElementById(id)?.value` read it. */
 function theValueOfThePagesField(id) {
@@ -14333,7 +14497,7 @@ function getOrderTarget(charId, ph) {
 }
 function getOrderExtra(charId, ph) {
 	const el = document.getElementById(`po-extra-${String(charId)}-${String(ph)}`);
-	const value = el ? theValueOfAField(el) : void 0;
+	const value = el ? theValueOfAnExtraField(el) : void 0;
 	if (value) return value;
 	return "";
 }
@@ -14350,7 +14514,7 @@ function theOrdersTheFormHolds(report) {
 			const target = document.getElementById(`po-target-${id}-${String(ph)}`);
 			if (target) order.target = theValueOfAField(target);
 			const extra = document.getElementById(`po-extra-${id}-${String(ph)}`);
-			if (extra) order.extra = theValueOfAField(extra);
+			if (extra) order.extra = theValueOfAnExtraField(extra);
 			const wrap = document.getElementById(`po-target-wrap-${id}-${String(ph)}`);
 			if (wrap) {
 				const dest = wrap.querySelector(".po-recruit-dest");
@@ -14365,8 +14529,13 @@ function theOrdersTheFormHolds(report) {
 	});
 	return {
 		byHero,
-		declarations: typeof diploChoices === "object" && diploChoices ? diploChoices : null
+		declarations: typeof diploChoices === "object" && diploChoices ? diploChoices : null,
+		ransoms: theRansomsTheFormPays(Object.keys(byHero))
 	};
+}
+/** The captives whose ransom the form pays, of the heroes with the ids `heroIds`: each whose Ransom button is pressed. */
+function theRansomsTheFormPays(heroIds) {
+	return heroIds.filter((id) => document.getElementById(`ransom-pay-${id}`)?.getAttribute("aria-pressed") === "true");
 }
 function predictedLocation(charId, upToPhaseExclusive) {
 	return whereAHeroStandsAfterTheOrdersBefore(currentReport, theOrdersTheFormHolds(currentReport), charId, upToPhaseExclusive);
@@ -14397,6 +14566,15 @@ function projectedLedArmies(charId, upToPhaseExclusive) {
 }
 function theOrdersTheFormHoldsForTheHero(c) {
 	return theOrdersTheFormHolds({ characters: [c] });
+}
+function theHeroesOutOfReachOfAHire(charId, ph) {
+	return theHeroesAHireInAPhaseCannotReach(currentReport, theOrdersTheFormHolds(currentReport), charId, ph);
+}
+/** The heroes the report shows whom his order of the phase may still be aimed at: not himself (a hero hired, raised or
+*  charmed this turn, whom the report still shows where he stood), nor one the realm's earlier orders hire. */
+function theHeroesSeenWhomAnOrderMayStillName(theSeen, charId, ph) {
+	const outOfReach = theHeroesOutOfReachOfAHire(charId, ph);
+	return (theSeen ?? []).filter((x) => !outOfReach.has(String(x.id)));
 }
 function computeOrderLedgerP() {
 	return theTreasuryLedgerOnTheseOrders(currentReport, theOrdersTheFormHolds(currentReport));
@@ -14439,7 +14617,28 @@ function theOrdersOrNone(existingOrders) {
 	if (existingOrders) return existingOrders;
 	return {};
 }
-function poMoveModeNote(ch, destProv, host, fromProv, theTargetIsFarOff = false, theFirstStep) {
+/** The box each notice under a march's field stands in, in the colours of how the move stands. */
+function theBoxOfAMoveNotice(tone, words) {
+	const [ink, ground, edge] = {
+		good: [
+			"#1f4410",
+			"#eaf5e2",
+			"#7ea45f"
+		],
+		warn: [
+			"#7a3c00",
+			"#fff3e0",
+			"#e0b070"
+		],
+		bad: [
+			"#7a1010",
+			"#fdeaea",
+			"#c06060"
+		]
+	}[tone];
+	return kcHtml`<div style="font-size:.72rem;color:${ink};background:${ground};border:1px solid ${edge};border-radius:2px;padding:3px 6px;margin-top:3px">${words}</div>`;
+}
+function whatTheMoveNoticeMakesOf(ch, destProv, host, fromProv, theTargetIsFarOff = false, theFirstStep) {
 	const H = host ?? {
 		armies: (ch?.armies ?? []).map((a) => ({ ...a })),
 		uncounted: [],
@@ -14452,7 +14651,7 @@ function poMoveModeNote(ch, destProv, host, fromProv, theTargetIsFarOff = false,
 	const destKnown = Boolean(destProv?.terrain);
 	const fromSea = fromProv?.terrain === "sea";
 	const fromKnown = Boolean(fromProv?.terrain);
-	const _foot = (() => {
+	const footnote = (() => {
 		const bits = [];
 		const diff = A.length - (H.base || 0);
 		const _same = H.sameFrom ?? [];
@@ -14460,10 +14659,21 @@ function poMoveModeNote(ch, destProv, host, fromProv, theTargetIsFarOff = false,
 		if (H.uncounted.length) bits.push(kcHtml`<strong>not counted:</strong> ${H.uncounted.join(", ")} — there is no telling in advance what they will bring`);
 		return bits.length ? kcHtml`<div style="opacity:.85;margin-top:2px">${kcJoinP(bits, " · ")}.</div>` : "";
 	})();
-	const box = (bg, bd, fg, html) => kcHtml`<div style="font-size:.72rem;color:${fg};background:${bg};border:1px solid ${bd};border-radius:2px;padding:3px 6px;margin-top:3px">${html}${_foot}</div>`;
-	const good = (h) => box("#eaf5e2", "#7ea45f", "#1f4410", h);
-	const warn = (h) => box("#fff3e0", "#e0b070", "#7a3c00", h);
-	const bad = (h) => box("#fdeaea", "#c06060", "#7a1010", h);
+	const good = (words) => ({
+		tone: "good",
+		words,
+		footnote
+	});
+	const warn = (words) => ({
+		tone: "warn",
+		words,
+		footnote
+	});
+	const bad = (words) => ({
+		tone: "bad",
+		words,
+		footnote
+	});
 	const where = destProv ? kcHtml` into <strong>${(destProv.name ?? "") || "that province"}</strong>` : "";
 	if (!A.length) return good(kcHtml`🚶 <strong>Solo ride</strong> — ${theNameOfTheHero(ch)} leads no troops${where}, and travels by land or takes passage over water freely.`);
 	const _navalAboard = an.hulls + an.seaBeasts;
@@ -14488,7 +14698,8 @@ function poMoveModeNote(ch, destProv, host, fromProv, theTargetIsFarOff = false,
 			const carried = an.landCount;
 			return good(kcHtml`⛵ <strong>Naval move</strong> — ${String(an.hulls)} hull${an.hulls !== 1 ? "s" : ""}${an.navalL8 ? " (Naval 8: each carries double)" : ""}${an.flyers ? ` and ${String(an.flyers)} flyer${an.flyers !== 1 ? "s" : ""}` : ""} carry ${String(carried)} land unit${carried !== 1 ? "s" : ""} out to sea.`);
 		}
-		return bad(kcHtml`⚠ <strong>Not enough lift for a sea crossing.</strong> ${theNameOfTheHero(ch)} leads ${String(an.landCount)} land unit${an.landCount !== 1 ? "s" : ""} but only ${String(an.hulls)} hull${an.hulls !== 1 ? "s" : ""}${an.flyers ? ` and ${String(an.flyers)} humanoid flyer${an.flyers !== 1 ? "s" : ""}` : " and no flyers"}. About ${String(an.short)} unit${an.short !== 1 ? "s" : ""} would be left ashore${an.shortNames.length ? ` (${an.shortNames.slice(0, 3).join(", ")}${an.shortNames.length > 3 ? "…" : ""})` : ""}. Recruit or bring more ships, send the surplus elsewhere, or choose a land province.`);
+		const itsLift = an.hulls || an.flyers ? `but only ${String(an.hulls)} hull${an.hulls !== 1 ? "s" : ""}${an.flyers ? ` and ${String(an.flyers)} humanoid flyer${an.flyers !== 1 ? "s" : ""}` : " and no flyers"}` : "and has no ships or flyers";
+		return bad(kcHtml`⛔ <strong>This move will be refused — not enough lift for a sea crossing.</strong> ${theNameOfTheHero(ch)} leads ${String(an.landCount)} land unit${an.landCount !== 1 ? "s" : ""} ${itsLift}. There is no room for about ${String(an.short)} unit${an.short !== 1 ? "s" : ""}${an.shortNames.length ? ` (${an.shortNames.slice(0, 3).join(", ")}${an.shortNames.length > 3 ? "…" : ""})` : ""}, and the column does not sail without them. Recruit or bring more ships, leave the surplus behind in an earlier phase, or choose a land province.`);
 	}
 	const bits = [];
 	if (an.aerial) bits.push(`${String(an.aerial)} winged unit${an.aerial !== 1 ? "s" : ""} march with the rest`);
@@ -14531,10 +14742,14 @@ function theMoveModeNoteOf(charId, ph) {
 	return theMoveModeNoteToward(ch, dest, ph);
 }
 function theMoveModeNoteToward(ch, dest, ph) {
+	const { tone, words, footnote } = whatTheMoveNoticeMakesOfAMoveToward(ch, dest, ph);
+	return theBoxOfAMoveNotice(tone, kcHtml`${words}${footnote}`);
+}
+function whatTheMoveNoticeMakesOfAMoveToward(ch, dest, ph) {
 	const from = moveOriginProv(ch.id, ph);
 	const far = aMoveTargetIsFarOff(from, dest);
 	const step = far && dest ? theFirstStepTowardAFarProvince(ch.id, ph, dest.id) : void 0;
-	return poMoveModeNote(ch, dest, projectedMoveHost(ch.id, ph), from, far, step);
+	return whatTheMoveNoticeMakesOf(ch, dest, projectedMoveHost(ch.id, ph), from, far, step);
 }
 function theProvinceAMarchsFieldNames(tgt) {
 	const named = /^(?:prov:)?(\d+)$/.exec(tgt.trim());
@@ -14544,24 +14759,27 @@ function theNoteOfAMarchExpectedToBeTurnedBack(charId, ph, toId) {
 	const answer = toId === null ? null : whyHisMarchIsExpectedToBeTurnedBack(charId, ph, toId);
 	if (!answer) return "";
 	const { pace, staysIn } = answer;
+	const heStays = kcHtml` He stays in <strong>${staysIn}</strong>, so his later orders set out from there.`;
+	const ch = (currentReport?.characters ?? []).find((c) => String(c.id) === String(charId));
+	const dest = (currentReport?.worldMeta?.provinces ?? []).find((p) => p.id === toId);
+	const itsOwn = ch && dest ? whatTheMoveNoticeMakesOfAMoveToward(ch, dest, ph) : null;
+	if (itsOwn?.tone === "bad") return theBoxOfAMoveNotice("bad", kcHtml`${itsOwn.words}${heStays}${itsOwn.footnote}`);
 	const byWhat = pace?.on === "sea" ? "at sea" : "over land";
-	return kcHtml`<div style="font-size:.72rem;color:#7a1010;background:#fdeaea;border:1px solid #c06060;border-radius:2px;padding:3px 6px;margin-top:3px">⛔ <strong>The turn is expected to refuse this march:</strong> ${{
-		"no route reaches it": "no route his column can take reaches it.",
-		"his pace is spent": pace?.most ? `by then he has no moves left ${byWhat} this turn (his column's pace is ${String(pace.most)}).` : `his column can't move ${byWhat}.`,
-		"a neutral realm's border": "a realm yours is neither allied nor at war with holds it, or has a host there, and turns back a hero who leads companies.",
-		"too little lift to put to sea": "his ships and flyers can't carry his column over the sea.",
-		"ships cannot cross land": "a column with ships in it cannot march from land to land."
-	}[answer.why]} He stays in <strong>${staysIn}</strong>, so his later orders set out from there.</div>`;
+	return theBoxOfAMoveNotice("bad", kcHtml`⛔ <strong>The turn is expected to refuse this march:</strong> ${{
+		"no route reaches it": "no route his column can take reaches it. Name a province it can reach.",
+		"his pace is spent": pace?.most ? `by then he has no moves left ${byWhat} this turn (his column's pace is ${String(pace.most)}). Give him this march next turn, or one march fewer before it.` : `his column can't move ${byWhat}. Leave behind the companies that can't, in an earlier phase, or choose another province.`,
+		"a neutral realm's border": "a realm yours is neither allied nor at war with holds it, or has a host there, and turns back a hero who leads companies. Send him without them, or go another way.",
+		"too little lift to put to sea": "his ships and flyers can't carry his column over the sea. Bring more ships, or leave the surplus behind in an earlier phase.",
+		"ships cannot cross land": "a column with ships in it cannot march from land to land. Leave the ships behind in an earlier phase, or sail."
+	}[answer.why]}${heStays}`);
 }
 function refreshMoveModeNote(charId, ph) {
-	const refused = document.getElementById(`po-march-refused-${String(charId)}-${String(ph)}`);
-	if (refused) {
-		const toId = theProvinceAMarchsFieldNames(theTargetOfTheOrderInWords(charId, ph));
-		refused.innerHTML = String(theNoteOfAMarchExpectedToBeTurnedBack(charId, ph, toId));
-	}
+	const refusedHost = document.getElementById(`po-march-refused-${String(charId)}-${String(ph)}`);
+	const refusal = refusedHost ? theNoteOfAMarchExpectedToBeTurnedBack(charId, ph, theProvinceAMarchsFieldNames(theTargetOfTheOrderInWords(charId, ph))) : "";
+	if (refusedHost) refusedHost.innerHTML = String(refusal);
 	const host = document.getElementById(`po-move-mode-${String(charId)}-${String(ph)}`);
 	if (!host) return;
-	const note = theMoveModeNoteOf(charId, ph);
+	const note = refusal ? null : theMoveModeNoteOf(charId, ph);
 	host.innerHTML = note === null ? "" : String(note);
 }
 function refreshAllMoveModeNotes() {
@@ -14742,7 +14960,15 @@ function heroGroupP(block) {
 }
 function currentHeroOrderP() {
 	const fromDom = heroBlocksP().map((b) => b.getAttribute("data-hero"));
-	return fromDom.length ? fromDom : (_heroOrder ?? []).slice();
+	if (!fromDom.length) return (_heroOrder ?? []).slice();
+	const theHeroes = (currentReport?.characters ?? []).map((c) => ({
+		id: String(c.id),
+		captive: Boolean(c.captive)
+	}));
+	theHeroes.forEach((c, i) => {
+		if (c.captive && !fromDom.includes(c.id)) fromDom.splice(fromDom.indexOf(theHeroes[i - 1]?.id ?? "") + 1, 0, c.id);
+	});
+	return fromDom;
 }
 function refreshHeroMoveButtonsP() {
 	const blocks = heroBlocksP();
@@ -15039,7 +15265,7 @@ function renderMapIntoSvg(svgEl, report) {
 		}
 		if (pd.name && known) {
 			const lbl = document.createElementNS(svgNS, "text");
-			const lblY = pd.explored !== void 0 && Number(pd.explored) > 0 ? y + HS - 10 : y + HS - 7;
+			const lblY = y + HS - 6.6;
 			lbl.setAttribute("x", String(x));
 			lbl.setAttribute("y", String(lblY));
 			lbl.setAttribute("text-anchor", "middle");
@@ -15049,17 +15275,17 @@ function renderMapIntoSvg(svgEl, report) {
 			lbl.setAttribute("pointer-events", "none");
 			lbl.setAttribute("font-family", "Cinzel,serif");
 			lbl.textContent = pd.name.length > 10 ? pd.name.substring(0, 9) + "…" : pd.name;
-			g.appendChild(lbl);
+			symbolLayer.appendChild(lbl);
 			if (pd.explored !== void 0 && Number(pd.explored) > 0) {
 				const el = document.createElementNS(svgNS, "text");
 				el.setAttribute("x", String(x));
-				el.setAttribute("y", String(y + HS - 3));
+				el.setAttribute("y", String(y + HS - 2.4));
 				el.setAttribute("text-anchor", "middle");
 				el.setAttribute("font-size", "3.5");
 				el.setAttribute("fill", isOwned ? "rgba(255,255,255,0.65)" : "rgba(255,255,255,0.4)");
 				el.setAttribute("pointer-events", "none");
 				el.textContent = String(pd.explored) + "%";
-				g.appendChild(el);
+				symbolLayer.appendChild(el);
 			}
 		}
 		if (pd.wealth) {
@@ -15261,18 +15487,29 @@ function renderMapIntoSvg(svgEl, report) {
 				symbolLayer.appendChild(mg);
 			}
 		}
+		const theOtherFlagsColour = isOwned || isVisited ? theColourOfTheOtherHostsFlag(pd.characters, report.allKingdoms) : null;
+		const theRow = theRowOfMarks({
+			dead: (report.visibleDeadHeroes ?? []).some((d) => d.locationId === pd.id),
+			flag: Boolean(pd.ownArmyHere) || (pd.characters ?? []).some((c) => c.isOwn && (Number(c.armyCount) || 0) > 0),
+			otherFlag: theOtherFlagsColour !== null,
+			wonder: Boolean(pd.grandDesign),
+			ritual: (pd.features ?? []).some((f) => f.ritualSite),
+			barrow: (pd.features ?? []).some((f) => f.barrow)
+		}, isOwned && (pd.garrisonArmies ?? []).length > 0);
+		const theRowsSize = String(9 * theRow.scale);
+		const theRowsLine = y + THE_LINE_THE_ROWS_MARKS_STAND_ON;
 		if (isOwned || isVisited) {
 			if ((report.visibleDeadHeroes ?? []).filter((d) => d.locationId === pd.id).length > 0) {
-				const dx = x - HS + 8, dy = y + HS - 10;
+				const dx = x + (theRow.across.dead ?? 0), dy = theRowsLine;
 				const dt = document.createElementNS(svgNS, "text");
 				dt.setAttribute("x", String(dx));
 				dt.setAttribute("y", String(dy));
 				dt.setAttribute("text-anchor", "middle");
-				dt.setAttribute("font-size", "6");
+				dt.setAttribute("font-size", String(6 * theRow.scale));
 				dt.setAttribute("stroke", "#241a12");
 				dt.setAttribute("stroke-width", "0.35");
 				dt.setAttribute("paint-order", "stroke");
-				dt.setAttribute("filter", "drop-shadow(0 0 1px rgba(0,0,0,.7))");
+				dt.setAttribute("filter", theShadowBehindAMapIcon(MAP_SYM.dead.fill, 1, .7));
 				dt.setAttribute("pointer-events", "none");
 				const dNode = mapSymSvg(dt, MAP_SYM.dead);
 				dNode.setAttribute("class", "sym-dead");
@@ -15330,31 +15567,34 @@ function renderMapIntoSvg(svgEl, report) {
 			gtxt.setAttribute("class", "sym-garrison");
 			symbolLayer.appendChild(gtxt);
 		}
-		if (pd.hadBattle || pd.battleUnresolved) {
-			const bx = x, by = y - HS + 12;
+		const aBattle = Boolean(pd.hadBattle) || Boolean(pd.battleUnresolved);
+		const theSwordsPlace = thePlaceOfTheSwords(aBattle, Boolean(pd.hadCombat), theStacksOfTerror > 0);
+		if (aBattle) {
+			const bx = x + theSwordsPlace.battle, by = y + theSwordsPlace.down;
 			const btxt = document.createElementNS(svgNS, "text");
 			btxt.setAttribute("x", String(bx));
 			btxt.setAttribute("y", String(by));
 			btxt.setAttribute("text-anchor", "middle");
-			btxt.setAttribute("font-size", "9");
+			btxt.setAttribute("font-size", String(theSwordsPlace.size));
 			btxt.setAttribute("pointer-events", "auto");
-			btxt.setAttribute("filter", "drop-shadow(0 0 2px #000)");
+			const theSwords = pd.battleUnresolved ? MAP_SYM.battleOngoing : MAP_SYM.battle;
+			btxt.setAttribute("filter", theShadowBehindAMapIcon(theSwords.fill, 2));
 			const _bt = document.createElementNS(svgNS, "title");
 			_bt.textContent = pd.battleUnresolved ? "Battle still raging here — it will carry on next turn" : "Battle fought here this turn";
 			btxt.appendChild(_bt);
-			mapSymSvg(btxt, pd.battleUnresolved ? MAP_SYM.battleOngoing : MAP_SYM.battle);
+			mapSymSvg(btxt, theSwords);
 			btxt.setAttribute("class", "sym-battle");
 			symbolLayer.appendChild(btxt);
 		}
 		if (pd.hadCombat) {
-			const cx2 = x + (pd.hadBattle || pd.battleUnresolved ? 12 : 0), cy2 = y - HS + 12;
+			const cx2 = x + theSwordsPlace.duel, cy2 = y + theSwordsPlace.down;
 			const ctx2 = document.createElementNS(svgNS, "text");
 			ctx2.setAttribute("x", String(cx2));
 			ctx2.setAttribute("y", String(cy2));
 			ctx2.setAttribute("text-anchor", "middle");
-			ctx2.setAttribute("font-size", "9");
+			ctx2.setAttribute("font-size", String(theSwordsPlace.size));
 			ctx2.setAttribute("pointer-events", "auto");
-			ctx2.setAttribute("filter", "drop-shadow(0 0 2px #000)");
+			ctx2.setAttribute("filter", theShadowBehindAMapIcon(MAP_SYM.duel.fill, 2));
 			const _ct = document.createElementNS(svgNS, "title");
 			_ct.textContent = "Personal combat fought here this turn — a duel, encounter or assassination attempt, not a field battle";
 			ctx2.appendChild(_ct);
@@ -15364,12 +15604,12 @@ function renderMapIntoSvg(svgEl, report) {
 		}
 		if (pd.consecrated) {
 			const ctxt = document.createElementNS(svgNS, "text");
-			ctxt.setAttribute("x", String(x + HS * .42));
-			ctxt.setAttribute("y", String(y - HS * .2));
+			ctxt.setAttribute("x", String(x + 13));
+			ctxt.setAttribute("y", String(y + .75));
 			ctxt.setAttribute("text-anchor", "middle");
-			ctxt.setAttribute("font-size", "8");
+			ctxt.setAttribute("font-size", "7");
 			ctxt.setAttribute("pointer-events", "none");
-			ctxt.setAttribute("filter", "drop-shadow(0 0 2px #000)");
+			ctxt.setAttribute("filter", theShadowBehindAMapIcon(MAP_SYM.consecrate.fill, 2));
 			mapSymSvg(ctxt, MAP_SYM.consecrate);
 			ctxt.setAttribute("class", "sym-consec");
 			symbolLayer.appendChild(ctxt);
@@ -15387,7 +15627,7 @@ function renderMapIntoSvg(svgEl, report) {
 			ktxt.setAttribute("stroke", "#ffffff");
 			ktxt.setAttribute("stroke-width", "0.45");
 			ktxt.setAttribute("paint-order", "stroke");
-			ktxt.setAttribute("filter", "drop-shadow(0 0 1px rgba(0,0,0,.6))");
+			ktxt.setAttribute("filter", theShadowBehindAMapIcon(pd.ownerColor, 1, .6));
 			ktxt.setAttribute("pointer-events", "auto");
 			const _kt = document.createElementNS(svgNS, "title");
 			_kt.textContent = (pd.ownerName ? pd.ownerName + "'s" : "The") + " home capital" + (pd.tier === "remembered" ? " — as last seen" : "");
@@ -15400,6 +15640,7 @@ function renderMapIntoSvg(svgEl, report) {
 		if (_gi) {
 			const _fresh = _gi.turn != null && report.turnNumber != null && _gi.turn === report.turnNumber;
 			const vx = x - HS * .62, vy = y + HS * .227;
+			const theCross = _fresh ? MAP_SYM.gravesFresh : MAP_SYM.gravesStale;
 			const vtxt = document.createElementNS(svgNS, "text");
 			vtxt.setAttribute("x", String(vx));
 			vtxt.setAttribute("y", String(vy));
@@ -15409,76 +15650,67 @@ function renderMapIntoSvg(svgEl, report) {
 			vtxt.setAttribute("stroke", "#000");
 			vtxt.setAttribute("stroke-width", "0.3");
 			vtxt.setAttribute("paint-order", "stroke");
-			vtxt.setAttribute("filter", "drop-shadow(0 0 1px rgba(0,0,0,.7))");
+			vtxt.setAttribute("filter", theShadowBehindAMapIcon(theCross.fill, 1, .7));
 			vtxt.setAttribute("pointer-events", "auto");
 			const _vt = document.createElementNS(svgNS, "title");
 			_vt.textContent = _fresh ? "Battlefield graves lie here — read this turn, so the dead are certainly still in the ground." : `Battlefield graves were here as of turn ${_gi.turn != null ? String(_gi.turn) : "?"} — they may since have been raised or rotted away.`;
 			vtxt.appendChild(_vt);
-			const vnode = mapSymSvg(vtxt, _fresh ? MAP_SYM.gravesFresh : MAP_SYM.gravesStale);
+			const vnode = mapSymSvg(vtxt, theCross);
 			vnode.setAttribute("class", "sym-graves");
 			symbolLayer.appendChild(vnode);
 		}
-		const theRowsMarks = {
-			dead: (report.visibleDeadHeroes ?? []).some((d) => d.locationId === pd.id),
-			flag: Boolean(pd.ownArmyHere) || (pd.characters ?? []).some((c) => c.isOwn && (Number(c.armyCount) || 0) > 0),
-			wonder: Boolean(pd.grandDesign),
-			ritual: (pd.features ?? []).some((f) => f.ritualSite),
-			barrow: (pd.features ?? []).some((f) => f.barrow)
-		};
-		const theRowsStep = Object.values(theRowsMarks).every(Boolean) ? 7 : 9;
-		const theMarkAfter = (...before) => x - HS + 8 + theRowsStep * before.filter(Boolean).length;
-		if (theRowsMarks.flag) {
-			const lx = theMarkAfter(theRowsMarks.dead), ly = y + HS - 10;
+		const theFlags = [[theRow.across.flag, playerColor], [theRow.across.otherFlag, theOtherFlagsColour]];
+		for (const [across, colour] of theFlags) {
+			if (across === void 0 || colour === null) continue;
 			const ltxt = document.createElementNS(svgNS, "text");
-			ltxt.setAttribute("x", String(lx));
-			ltxt.setAttribute("y", String(ly));
+			ltxt.setAttribute("x", String(x + across));
+			ltxt.setAttribute("y", String(theRowsLine));
 			ltxt.setAttribute("text-anchor", "middle");
-			ltxt.setAttribute("font-size", "9");
-			ltxt.setAttribute("fill", playerColor);
+			ltxt.setAttribute("font-size", theRowsSize);
 			ltxt.setAttribute("pointer-events", "none");
-			ltxt.setAttribute("filter", "drop-shadow(0 0 1.5px #000)");
-			mapSymSvg(ltxt, MAP_SYM.flag, playerColor);
+			ltxt.setAttribute("filter", theShadowBehindAMapIcon(colour, 1.5));
+			mapSymSvg(ltxt, MAP_SYM.flag, colour);
 			ltxt.setAttribute("class", "sym-flag");
 			symbolLayer.appendChild(ltxt);
 		}
 		if (pd.grandDesign) {
-			const gx = theMarkAfter(theRowsMarks.dead, theRowsMarks.flag), gy = y + HS - 10;
+			const gx = x + (theRow.across.wonder ?? 0), gy = theRowsLine;
 			const gtxt = document.createElementNS(svgNS, "text");
 			gtxt.setAttribute("x", String(gx));
 			gtxt.setAttribute("y", String(gy));
 			gtxt.setAttribute("text-anchor", "middle");
-			gtxt.setAttribute("font-size", "9");
+			gtxt.setAttribute("font-size", theRowsSize);
 			gtxt.setAttribute("fill", pd.grandDesign.active ? "#d8a63a" : "#8a8a8a");
 			gtxt.setAttribute("pointer-events", "none");
-			gtxt.setAttribute("filter", "drop-shadow(0 0 1.5px #000)");
+			gtxt.setAttribute("filter", theShadowBehindAMapIcon(MAP_SYM.wonder.fill, 1.5));
 			gtxt.setAttribute("opacity", pd.grandDesign.active ? "1" : "0.45");
 			mapSymSvg(gtxt, MAP_SYM.wonder);
 			gtxt.setAttribute("class", "sym-wonder");
 			symbolLayer.appendChild(gtxt);
 		}
-		if (theRowsMarks.ritual) {
-			const mnx = theMarkAfter(theRowsMarks.dead, theRowsMarks.flag, theRowsMarks.wonder), mny = y + HS - 10;
+		if (theRow.across.ritual !== void 0) {
+			const mnx = x + theRow.across.ritual, mny = theRowsLine;
 			const mtxt = document.createElementNS(svgNS, "text");
 			mtxt.setAttribute("x", String(mnx));
 			mtxt.setAttribute("y", String(mny));
 			mtxt.setAttribute("text-anchor", "middle");
-			mtxt.setAttribute("font-size", "9");
+			mtxt.setAttribute("font-size", theRowsSize);
 			mtxt.setAttribute("pointer-events", "none");
-			mtxt.setAttribute("filter", "drop-shadow(0 0 1.5px #000)");
+			mtxt.setAttribute("filter", theShadowBehindAMapIcon(MAP_SYM.ritual.fill, 1.5));
 			mapSymSvg(mtxt, MAP_SYM.ritual);
 			mtxt.setAttribute("class", "sym-ritual");
 			symbolLayer.appendChild(mtxt);
 		}
-		if (theRowsMarks.barrow) {
-			const bwx = theMarkAfter(theRowsMarks.dead, theRowsMarks.flag, theRowsMarks.wonder, theRowsMarks.ritual), bwy = y + HS - 10;
+		if (theRow.across.barrow !== void 0) {
+			const bwx = x + theRow.across.barrow, bwy = theRowsLine;
 			const btxt = document.createElementNS(svgNS, "text");
 			btxt.setAttribute("x", String(bwx));
 			btxt.setAttribute("y", String(bwy));
-			btxt.setAttribute("font-size", "9");
+			btxt.setAttribute("font-size", theRowsSize);
 			btxt.setAttribute("stroke", "#241a12");
 			btxt.setAttribute("stroke-width", "0.35");
 			btxt.setAttribute("pointer-events", "none");
-			btxt.setAttribute("filter", "drop-shadow(0 0 1px rgba(0,0,0,.7))");
+			btxt.setAttribute("filter", theShadowBehindAMapIcon(MAP_SYM.barrow.fill, 1, .7));
 			const bNode = mapSymSvg(btxt, MAP_SYM.barrow);
 			bNode.setAttribute("class", "sym-barrow");
 			symbolLayer.appendChild(bNode);
@@ -15496,7 +15728,7 @@ function renderMapIntoSvg(svgEl, report) {
 				ttxt.setAttribute("stroke", isADarkColour(theirColour) ? "#f4ead8" : "#241a12");
 				ttxt.setAttribute("stroke-width", "0.4");
 				ttxt.setAttribute("pointer-events", "none");
-				ttxt.setAttribute("filter", "drop-shadow(0 0 1px rgba(0,0,0,.7))");
+				ttxt.setAttribute("filter", theShadowBehindAMapIcon(theirColour, 1, .7));
 				tg.appendChild(mapSymSvg(ttxt, MAP_SYM.terror, theirColour));
 			}
 			symbolLayer.appendChild(tg);
@@ -17108,7 +17340,7 @@ async function theListOfMyGamesLoaded(el, accountId) {
 		return;
 	}
 	const gameIds = mySlots.map((s) => s.game_id);
-	const { data: games, error: gErr } = await fetchGamesLite(gameIds);
+	const { data: games, error: gErr } = await thePagesDb.thePlayersGames.theseGamesForTheirCards(gameIds);
 	if (gErr) {
 		theElementFound$1(el).innerHTML = String(kcHtml`<div class="msg-error">${gErr.message}</div>`);
 		return;
@@ -17240,11 +17472,6 @@ var parseGameStateP = theSavedWorldOfTheGame;
 function gameArchivedP(g) {
 	return whetherTheGameIsArchived(gameMetaOf(g), g);
 }
-async function fetchGamesLite(ids) {
-	let r = await thePagesDb.thePlayersGames.theseGamesForTheirCards(ids);
-	if (r.error && /meta/i.test(r.error.message || "")) r = await thePagesDb.thePlayersGames.theseGamesEveryColumn(ids);
-	return r;
-}
 function realmExemptInP(g, idx) {
 	return realmExemptInTheRow(gameMetaOf(g), () => parseGameStateP(g), idx);
 }
@@ -17258,12 +17485,7 @@ function ordersInTextP(g, slots) {
 	return waiting === 0 ? kcHtml`${head} — every realm is in, so the turn can be run.` : kcHtml`${head} — still waiting on ${waiting} more.`;
 }
 function turnModeOfGame(g) {
-	let gs = gameMetaOf(g);
-	if (!gs) try {
-		gs = typeof g.game_state === "string" ? theStateParsed(g.game_state) : thisOrElse(g.game_state, {});
-	} catch {
-		gs = {};
-	}
+	const gs = gameMetaOf(g) ?? parseGameStateP(g);
 	const held = gs ? theField(gs, "turnMode") : gs;
 	const tm = held && typeof held === "object" ? held : {};
 	const mode = Reflect.get(tm, "mode");
@@ -17328,10 +17550,7 @@ async function loadOpenGames() {
 		p10: "10 realms (16×11)"
 	};
 	const gameInfo = (g) => {
-		let cfg = {};
-		try {
-			cfg = typeof g.game_state === "string" ? theStateParsed(g.game_state) : thisOrElse(g.game_state, {});
-		} catch {}
+		const cfg = parseGameStateP(g);
 		const _sp = parseInt(String(theField(cfg, "seaPct")));
 		const seaPct = Number.isFinite(_sp) ? Math.max(20, Math.min(80, _sp)) : 35;
 		return {
@@ -17340,20 +17559,14 @@ async function loadOpenGames() {
 		};
 	};
 	const humanCapOf = (g) => {
-		let cfg = {};
-		try {
-			cfg = typeof g.game_state === "string" ? theStateParsed(g.game_state) : thisOrElse(g.game_state, {});
-		} catch {}
+		const cfg = parseGameStateP(g);
 		const maxP = g.max_players || 4;
 		if (theField(cfg, "allBot") === true) return 0;
 		const bots = Math.max(0, Math.min(parseInt(String(theField(cfg, "botCount"))) || 0, maxP));
 		return Math.max(0, maxP - bots);
 	};
 	const visOf = (g) => {
-		let cfg = {};
-		try {
-			cfg = typeof g.game_state === "string" ? theStateParsed(g.game_state) : thisOrElse(g.game_state, {});
-		} catch {}
+		const cfg = parseGameStateP(g);
 		const isPrivate = theField(cfg, "visibility") === "private";
 		const invited = isPrivate ? theField(cfg, "invited") : void 0;
 		return {
@@ -17417,7 +17630,7 @@ function updateAlignmentDesc() {
 	if (!(sel instanceof HTMLSelectElement) || !desc) return;
 	desc.innerHTML = String(bulletizeDesc({
 		Divine: "✨ **Divine:** The holy crown. Your heroes' trained White Magic counts one level higher. Any hero of yours with White Magic 2+ may **Consecrate** a province beside your capital or your holy ground, for 5g each. Your armies smite the unholy: ×1.5 against Evil, ×1.75 against Undead, and fight ×1.5 defending holy ground, where the dead of a battle leave no grave. Your king may **Proclaim Crusade** against a realm at war, for 10% of your income each turn: your armies fight it at ×1.5, your heroes have +10% to catch its heroes they hunt and fight its heroes at Melee +1, blows 25% harder, and the land you take from it is holy ground at once (**End Crusade** ends it). Consecrate provinces: +30% tax (Tithes), and companies of your own peoples recruited on consecrated ground muster as Veterans. A fallen hero, your king too, returns to life at the start of the next turn, on consecrated ground — no other realm can do that — unless he was slain on blighted land, or a hero of an Undead realm slew him and bound his soul (until that realm's king falls). Blighted or desecrated land can never be consecrated. Your creed gives your armies no fanatical zeal of its own: only your realm's discoveries can stir it. Will not hire Undead heroes, and dark ones cost extra. One Divine realm per game.",
-		Good: "⚔ **Good:** The steady defender. Your heroes' trained Tactical counts one level higher. Fellowship of the Table: in a battle, each companion with Tactical 1 or more beside him adds 1 to the commander's Tactical, and a hero struck down by another hero with a companion beside him is not slain: his companions carry him off the field with 1 HP, though he loses a magic item to his foe; against a lair's guardians he adds half his best companion's Melee; and a Rest with a companion heals double. Shield of the Realm: companies garrisoned in your own provinces draw half wages and fight ×1.5 defending them, and a host on Defend answers an attack on your land as far as 2 provinces away. After each battle won, a hero's Victor's Choice: the best beaten company joins him for half its price, or 3g for each beaten company, or his best fallen company lives. Swear a Vow: each hero may take one of five vows for life, each granting him something and forbidding him something. Lend the King's Arm: once a turn, your king lends a hero his level in a skill until the turn's end, added to the hero's own, for what he does with it and his mastery perks (never a mastery order); wages and fame keep their own. Watch-fires: as far as 2 provinces from your land, where you have been before, you see every enemy hero leading companies, with his host's size and his best skill. Loyal hearts: no Charm can take your heroes, and they stay even unpaid. You may not ally with an Evil or Undead realm, though you may make peace. Shared sight: you and your ally see what the other sees of a realm you are both at war with. Defend your ally's land: your hosts on Defend answer an attack on your ally's provinces too, and your hosts and your ally's join, or lead, the defence of each other's provinces: leading it, they fight at ×1.25 in the defence of each other's provinces. Gifts of friendship: you and each ally earn gold every turn you stay allied, 2g the first turn allied, rising 2g each turn after. A just war: their hosts fight at ×1.25 against a realm that declared war on them or their ally. Your creed gives your armies no fanatical zeal of its own: only your realm's discoveries can stir it. Heroes of most alignments are cheap to hire. A forgiving choice.",
+		Good: "⚔ **Good:** The steady defender. Your heroes' trained Tactical counts one level higher. Fellowship of the Table: in a battle, each companion with Tactical 1 or more beside him adds 1 to the commander's Tactical, and a hero struck down by another hero with a companion beside him is not slain: his companions carry him off the field with 1 HP, though he loses a magic item to his foe; against a lair's guardians he adds half his best companion's Melee; and a Rest with a companion heals double. Shield of the Realm: companies garrisoned in your own provinces draw half wages and fight ×1.5 defending them, and a host on Defend answers an attack on your land as far as 2 provinces away. After each battle won, a hero's Victor's Choice: the best beaten company joins him for half its price, or 3g for each beaten company, or his best fallen company lives. Swear a Vow: each hero may take one of five vows for life, each granting him something and forbidding him something. Lend the King's Arm: once a turn, your king lends a hero his level in a skill until the turn's end, added to the hero's own, for what he does with it and his mastery perks (never a mastery order); wages and fame keep their own. Watch-fires: as far as 2 provinces from your land, where you have been before, you see every other realm's hero and every local chieftain leading companies, with his host's size, and a hero's best skill once you have met his realm. Loyal hearts: no Charm can take your heroes, and they stay even unpaid. You may not ally with an Evil or Undead realm, though you may make peace. Shared sight: you and your ally see what the other sees of a realm you are both at war with. Defend your ally's land: your hosts on Defend answer an attack on your ally's provinces too, and your hosts and your ally's join, or lead, the defence of each other's provinces: leading it, they fight at ×1.25 in the defence of each other's provinces. Gifts of friendship: you and each ally earn gold every turn you stay allied, 2g the first turn allied, rising 2g each turn after. A just war: their hosts fight at ×1.25 against a realm that declared war on them or their ally. Your creed gives your armies no fanatical zeal of its own: only your realm's discoveries can stir it. Heroes of most alignments are cheap to hire. A forgiving choice.",
 		Druidic: "🌿 **Druidic:** The wild crown. Your king starts with Druid +1. Your heroes' trained Druid counts one level higher, and from Druid 1 they lead 2 more beasts than their Druid. A host's Creatures draw half wages in forest and jungle, and each hero in a people's province earns 1g a turn for each 2 Druid levels. A hero of yours in forest or jungle heals half his most HP at each turn's end. Your king may take the **Hidden Paths**: until the next turn's orders, his host is hidden in forest and jungle from a realm's border and its watch-fires. Your heroes with Druid 3 or more may **Grow the Wild**: plains or desert you hold becomes forest or jungle, for good, for 5g. Your heroes lead **Creature** armies (thunderbirds, ents, bears, giants, unicorns, mammoths, rocs, whales and great turtles) by their Druid, as in every realm, and each level of Druid above the need of a beast adds +40% to it; beyond those 2 more, a hero leads at most as many beasts as his Druid level, and none at Druid 0. Your creed gives your armies no fanatical zeal of its own: only your discoveries can stir it. Every company of yours fights at ×1.5 in forest and jungle, and your host fights at ×1.5 attacking an unclaimed Creature province. Your home province is always forest or jungle.",
 		Neutral: "⚖ **Neutral:** The merchant crown, and the easiest to learn. Your heroes' trained Sage counts one level higher. **Guilds:** trained Spy and Thief count one level higher and rise at double the chance. **Open ranks:** every humanoid company fights at ×1.2, whatever its race, and your heroes lead any people with no Druid. **Condottieri:** bands you hire fight at ×1.5, ×1.75 against beasts. **Deserters turn mercenary:** foes you beat who would disband become bands for hire. **The League hires best:** bands cost you half, join a tier higher, and drift towards your capital. **Markets: +20% tax from every province**, the cheapest heroes in the world (2–3g whatever their alignment, plus the premium any realm pays for a skilled hero). **Broker** lets the king hire a distant wandering hero, or buy a spy report on any province you hold, have visited or have explored, without leaving home. **Trade Pact** lets any hero buy the humanoid land he stands in, 2g a point of tax, or 3g if another realm holds it, and its holder gets half; with no battle. **Ransom:** your heroes take the enemy heroes they strike down captive, never a king; their realms may ransom them in the 3 turns after. **Embargo** lets the king squeeze a realm you have met: less tax, dearer beasts.",
 		Pagan: "🔥 **Pagan:** The old gods, for a price. Your heroes' trained Explorer counts one level higher. King starts with Explorer +1. At a woken ritual site of your gods or an ally's you may **Perform Rite**: the **Wild Hunt** binds two of the beasts of a wild province (the site's own, or one beside it) to your host — the only way to field Creatures or Monsters with no Druid magic — or the **Rite of Blood** sacrifices units to make an equal number far better. The **Rite of Awakening** wakes the ritual site of a province you hold for 5g: sacred to your gods, it pays you 3g every turn. A ritual site is found by exploring, as a lair is: holding its province does not show it, and an unfound one cannot be woken; the one beside your capital is known to you from the start. The **Rite of Supplanting** takes one sacred to a Pagan realm not your ally for 5g. The **Rite of the Ley**, free, steps a hero and his host to another woken site of your gods or an ally's, arriving as a march would. **Call the Mist** (king): to the turn's end, every host and garrison at and beside your woken sites is hidden from realms not your allies (only Clairvoyance sees through; each still sees its own land). **The ancestors' watch**: you see where each of your fallen heroes lies, and beside, until he is raised, and meet the realms you see there. **Favour of the Old Gods**: +10% strength a point of Favour for every company of yours, 1 point for each ritual-site province you hold whose site you have found and 1 more for each one woken for your gods. **Ground of the Old Gods**: at least ×1.5 defending a ritual-site province you hold, in place of Favour if higher. **Blood Harvest**: you earn +2g for every enemy unit you destroy in a victory, and for each a 50% chance that one of the victor's companies rises a tier.",
@@ -17492,6 +17705,12 @@ async function showTheRefusalOfASaveInTheOrderForm(message) {
 	const words = await thePlayerIsSignedOut() ? SIGNED_OUT_MID_LOAD : `Error: ${message}`;
 	theElementWithTheId("orders-msg", HTMLElement).innerHTML = String(kcHtml`<div class="msg-error">${words}</div>`);
 }
+/** What an order's line adds for a Move or a Forced March whose box "only if I won the battle before it" is ticked (R-582), so the
+*  orders as sent say it wherever they are read. */
+function theWordsOfAMarchOrderedOnlyIfWon(action, extra) {
+	if (action !== "Move" && action !== "Forced March") return "";
+	return isAMarchOrderedOnlyIfWon(inWords$1(extra)) ? " — only if I won the battle before it" : "";
+}
 async function doSaveOrders() {
 	const chars = currentReport?.characters ?? [];
 	const orders = {};
@@ -17500,11 +17719,12 @@ async function doSaveOrders() {
 		orders[c.id] = SEASONS.map((_, ph) => {
 			const action = theFieldOrNoWords(theValueOfThePagesField(`po-action-${String(c.id)}-${String(ph)}`));
 			const target = getOrderTarget(c.id, ph);
+			const extra = getOrderExtra(c.id, ph);
 			return {
 				action,
 				target,
-				extra: getOrderExtra(c.id, ph),
-				desc: inWords$1(action) + (target ? " — " + inWords$1(target) : "")
+				extra,
+				desc: inWords$1(action) + (target ? " — " + inWords$1(target) : "") + theWordsOfAMarchOrderedOnlyIfWon(action, extra)
 			};
 		});
 		const tacHidden = document.getElementById(`ep-tactics-${String(c.id)}`);
@@ -17552,7 +17772,7 @@ async function doSaveOrders() {
 		concede: concedeGame,
 		messages: collectMessages(),
 		heroOrder: currentHeroOrderP(),
-		...theRansomsTheFormPays(chars),
+		...theRansomsAsTheOrdersSendThem(chars),
 		forTurn: _draftTurn
 	});
 	const { error: saveErr } = await thePagesDb.theOrders.saveThisRealmsDraft(String(gp.game_id), _draftTurn, _payload);
@@ -17591,7 +17811,7 @@ async function doSubmitOrders() {
 			const target = getOrderTarget(c.id, ph);
 			const extra = getOrderExtra(c.id, ph);
 			const _spyName = action === "Spy" && inWords$1(theFieldOrNoWords(target)).startsWith("char:") ? ((currentReport?.visibleChars ?? []).find((x) => inWords$1(x.id) === inWords$1(target).slice(5))?.name ?? "") || null : null;
-			const desc = inWords$1(action) + (target && action !== "Move" && action !== "Defend" && action !== "Rest" && action !== "Spy" && action !== "Explore" ? ` — ${inWords$1(target)}` : "") + (_spyName ? ` — on ${_spyName}` : "");
+			const desc = inWords$1(action) + (target && action !== "Move" && action !== "Defend" && action !== "Rest" && action !== "Spy" && action !== "Explore" ? ` — ${inWords$1(target)}` : "") + (_spyName ? ` — on ${_spyName}` : "") + theWordsOfAMarchOrderedOnlyIfWon(action, extra);
 			if (action === "Search Lair" || action === "Search Feature") {
 				const _pl = predictedLocation(c.id, ph);
 				if (_pl?.id != null) return {
@@ -17702,7 +17922,7 @@ async function doSubmitOrders() {
 		concede: concedeGame,
 		messages: collectMessages(),
 		heroOrder: currentHeroOrderP(),
-		...theRansomsTheFormPays(chars),
+		...theRansomsAsTheOrdersSendThem(chars),
 		forTurn: expectedTurn
 	});
 	const { error } = await thePagesDb.theOrders.submitThisRealmsOrders(String(currentGamePlayer.game_id), expectedTurn, _subPayload);
@@ -17723,13 +17943,9 @@ async function doSubmitOrders() {
 	setOrdersSubmittedUI(true);
 	setMobileView("report");
 }
-/** The captives the form pays for (Pay the Ransom): each hero whose tick box is ticked, by id, as the payload's
-*  field; none ticked, no field. */
-function theRansomsTheFormPays(chars) {
-	const payRansoms = chars.filter((c) => {
-		const box = document.getElementById(`ransom-pay-${String(c.id)}`);
-		return box instanceof HTMLInputElement && box.checked;
-	}).map((c) => String(c.id));
+/** The captives the form pays for (Pay the Ransom), by id, as the payload's field; no button pressed, no field. */
+function theRansomsAsTheOrdersSendThem(chars) {
+	const payRansoms = theRansomsTheFormPays(chars.map((c) => String(c.id)));
 	return payRansoms.length ? { payRansoms } : {};
 }
 // src/ui/player/the-hints-the-order-form-shows-below-each-spell.ts
@@ -18093,6 +18309,7 @@ function spellSecondaryHtml(report, c, ph, selSpell, extra, opts = {}) {
 		const hisLordsRealm = c.theRealmACharmSeizedHimFrom;
 		const theLordIsSpared = hisLordsRealm != null && whetherACharmedHeroWillNotTurnThisSpellOnHisLord(selSpell);
 		const notOfHisLordsRealm = (whoseRealm) => !theLordIsSpared || whoseRealm !== hisLordsRealm;
+		const theSeenHeMayAimAt = theHeroesSeenWhomAnOrderMayStillName(report.visibleChars, c.id, ph);
 		let charOpts;
 		if (selSpell === "Resurrect") {
 			const casterHereName = (predictedLocation(c.id, ph) ?? { name: void 0 }).name;
@@ -18119,7 +18336,7 @@ function spellSecondaryHtml(report, c, ph, selSpell, extra, opts = {}) {
 				const theCreed = whoseRealm == null ? void 0 : theCreedOfTheRealm(whoseRealm);
 				return theCreed != null && doesARealmsCreedKeepItsHeroesFromACharm(theCreed);
 			};
-			charOpts = (report.visibleChars ?? []).filter((x) => x.alive !== false && standsWhereTheMarkMust(x.locationId) && !x.isKing && !leadsArmiesP(x) && !x.charmImmune && !aLoyalHeart(x.player) && notOfHisLordsRealm(x.player) && (x.player === null || x.player !== c.player)).map((x) => kcHtml`<option value="${x.id}"${realmOptStyleP(x.player, report)} ${extra == x.id ? "selected" : ""}>${x.name}${x.player === null ? " (wandering — joins you free)" : ` ⚔ (${String(realmNameP(x.player, report))}, no armies — yours for the turn)`} — ${(x.locationName ?? "") || "?"}</option>`);
+			charOpts = theSeenHeMayAimAt.filter((x) => x.alive !== false && standsWhereTheMarkMust(x.locationId) && !x.isKing && !leadsArmiesP(x) && !x.charmImmune && !aLoyalHeart(x.player) && notOfHisLordsRealm(x.player) && (x.player === null || x.player !== c.player)).map((x) => kcHtml`<option value="${x.id}"${realmOptStyleP(x.player, report)} ${extra == x.id ? "selected" : ""}>${x.name}${x.player === null ? " (wandering — joins you free)" : ` ⚔ (${String(realmNameP(x.player, report))}, no armies — yours for the turn)`} — ${(x.locationName ?? "") || "?"}</option>`);
 			if (!charOpts.length) charOpts = kcHtml`<option value="" disabled>No valid target — needs a lone hero (wandering or enemy, leading no armies) in this province (kings are immune, and so are heroes serving a ${theCreedWhoseHeroesNoCharmCanTake()} realm and anyone charmed last turn)</option>`;
 		} else if (theMarkOfThisSpellMayBeAnAllysHero(selSpell)) {
 			const selfOpt = kcHtml`<option value="${c.id}" ${extra == c.id ? "selected" : ""}>${c.name} (self)</option>`;
@@ -18134,12 +18351,12 @@ function spellSecondaryHtml(report, c, ph, selSpell, extra, opts = {}) {
 		} else if (selSpell === "Clairvoyance") {
 			charOpts = (report.everSeenChars?.length ? report.everSeenChars : report.visibleChars ?? []).filter((x) => Boolean(x) && x?.player != null && !x.isWandering).slice().sort((a, b) => (a.name ?? "").localeCompare(b.name ?? "")).map((x) => kcHtml`<option value="${x.id}"${x.player === c.player ? "" : realmOptStyleP(x.player, report)} ${extra == x.id ? "selected" : ""}>${x.name}${x.player === c.player ? " (yours)" : ` ⚔ (${String(realmNameP(x.player, report))})`} — last seen: ${(x.lastLocName ?? "") || (x.locationName ?? "") || "?"}${x.lastSeenTurn ? ` (turn ${String(x.lastSeenTurn)})` : ""}</option>`);
 			if (!charOpts.length) charOpts = kcHtml`<option value="" disabled>You have not seen any enemy characters yet</option>`;
-		} else if (selSpell === "Control Undead") charOpts = [kcHtml`<option value="__scan__" ${extra === "__scan__" || extra === "" || extra == null ? "selected" : ""}>🔍 Cast on THIS province — reveal the dead army units here</option>`, ...(report.visibleChars ?? []).filter((x) => x.player !== c.player && notOfHisLordsRealm(x.player) && standsWhereTheMarkMust(x.locationId)).map((x) => kcHtml`<option value="${x.id}"${realmOptStyleP(x.player, report)} ${extra == x.id ? "selected" : ""}>${x.name}${x.player === null ? " (wandering)" : ` ⚔ (${String(realmNameP(x.player, report))})`} — seize one undead unit from them</option>`)];
+		} else if (selSpell === "Control Undead") charOpts = [kcHtml`<option value="__scan__" ${extra === "__scan__" || extra === "" || extra == null ? "selected" : ""}>🔍 Cast on THIS province — reveal the dead army units here</option>`, ...theSeenHeMayAimAt.filter((x) => x.player !== c.player && notOfHisLordsRealm(x.player) && standsWhereTheMarkMust(x.locationId)).map((x) => kcHtml`<option value="${x.id}"${realmOptStyleP(x.player, report)} ${extra == x.id ? "selected" : ""}>${x.name}${x.player === null ? " (wandering)" : ` ⚔ (${String(realmNameP(x.player, report))})`} — seize one undead unit from them</option>`)];
 		else if (selSpell === "Telekinetic Storm") {
-			charOpts = (report.visibleChars ?? []).filter((x) => x.player !== c.player && notOfHisLordsRealm(x.player) && standsWhereTheMarkMust(x.locationId) && leadsArmiesP(x)).map((x) => kcHtml`<option value="${x.id}"${realmOptStyleP(x.player, report)} ${extra == x.id ? "selected" : ""}>${x.name}${x.player === null ? " (wandering)" : ` ⚔ (${String(realmNameP(x.player, report))})`} — ${(x.armyBand ?? "") || String(x.armies) + " unit" + (x.armies !== 1 ? "s" : "")} — ${(x.locationName ?? "") || "?"}</option>`);
+			charOpts = theSeenHeMayAimAt.filter((x) => x.player !== c.player && notOfHisLordsRealm(x.player) && standsWhereTheMarkMust(x.locationId) && leadsArmiesP(x)).map((x) => kcHtml`<option value="${x.id}"${realmOptStyleP(x.player, report)} ${extra == x.id ? "selected" : ""}>${x.name}${x.player === null ? " (wandering)" : ` ⚔ (${String(realmNameP(x.player, report))})`} — ${(x.armyBand ?? "") || String(x.armies) + " unit" + (x.armies !== 1 ? "s" : "")} — ${(x.locationName ?? "") || "?"}</option>`);
 			if (!charOpts.length) charOpts = kcHtml`<option value="" disabled>No enemy/neutral hero leading armies in this province</option>`;
 		} else {
-			charOpts = (report.visibleChars ?? []).filter((x) => x.player !== c.player && notOfHisLordsRealm(x.player) && standsWhereTheMarkMust(x.locationId)).map((x) => kcHtml`<option value="${x.id}"${realmOptStyleP(x.player, report)} ${extra == x.id ? "selected" : ""}>${x.name}${x.player === null ? " (wandering)" : ` ⚔ (${String(realmNameP(x.player, report))})`} — ${(x.locationName ?? "") || "?"}</option>`);
+			charOpts = theSeenHeMayAimAt.filter((x) => x.player !== c.player && notOfHisLordsRealm(x.player) && standsWhereTheMarkMust(x.locationId)).map((x) => kcHtml`<option value="${x.id}"${realmOptStyleP(x.player, report)} ${extra == x.id ? "selected" : ""}>${x.name}${x.player === null ? " (wandering)" : ` ⚔ (${String(realmNameP(x.player, report))})`} — ${(x.locationName ?? "") || "?"}</option>`);
 			if (!charOpts.length) charOpts = kcHtml`<option value="" disabled>No enemy/neutral heroes in this province</option>`;
 		}
 		const _ph0 = selSpell === "Control Undead" ? "— Choose what to cast it on —" : "— Target character —";
@@ -18534,8 +18751,8 @@ function theOptionAFieldOpensOn(options) {
 	const markup = String(kcHtml`${options}`);
 	return (/<option value="([^"]+)" selected>/.exec(markup) ?? /<option value="([^"]+)"/.exec(markup))?.[1] ?? "";
 }
-function theRefusedMarchsNote(charId, ph, opensOn) {
-	return kcHtml`<div id="po-march-refused-${charId}-${ph}">${theNoteOfAMarchExpectedToBeTurnedBack(charId, ph, theProvinceAMarchsFieldNames(opensOn))}</div>`;
+function theRefusedMarchsNote(charId, ph, opensOn, itsWords = theNoteOfAMarchExpectedToBeTurnedBack(charId, ph, theProvinceAMarchsFieldNames(opensOn))) {
+	return kcHtml`<div id="po-march-refused-${charId}-${ph}">${itsWords}</div>`;
 }
 var theUpdateMeNote = (charId, ph) => kcHtml`<div id="po-move-note-${charId}-${ph}" style="display:none;font-size:.72rem;color:#8a4a00;background:#fff3e0;border:1px solid #e0b070;border-radius:2px;padding:3px 6px;margin-top:3px"></div>`;
 function theSpellsTheCastSpellFieldOffersAHeroInAPhase(c, ph, report) {
@@ -18592,6 +18809,11 @@ function aHerosNameMarkedWanderingOnce(name, wandering) {
 	const bare = (name ?? "").replace(/ \(wandering\)$/, "");
 	return wandering ? `${bare} (wandering)` : name ?? "";
 }
+/** The tick-box "Only if I won the battle before it" of a Move's field and a Forced March's (R-582). It is the order's
+*  extra choice (the mark the turn reads), sent only while it is ticked; `extra` is what the order held before. */
+function theBoxOfAMarchOrderedOnlyIfWon(c, ph, extra) {
+	return kcHtml`<label style="display:flex;align-items:center;gap:6px;padding:2px 0;margin-top:3px;font-size:.72rem;cursor:pointer" title="If ${c.name} lost the last battle fought this turn, this march is called off and ${c.name} holds the ground instead. With no battle before it, or a battle won, the march goes ahead."><input type="checkbox" id="po-extra-${c.id}-${ph}" value="${THE_MARK_OF_A_MARCH_ORDERED_ONLY_IF_WON}" ${isAMarchOrderedOnlyIfWon(inWords$1(extra)) ? "checked" : ""} style="width:auto;margin:0"> Only if I won the battle before it</label>`;
+}
 function buildTargetField(c, ph, saved) {
 	const action = saved.action ?? "";
 	const target = thisOrElse(saved.target, "");
@@ -18612,7 +18834,7 @@ function buildTargetField(c, ph, saved) {
 					if (!p) return "";
 					return kcHtml`<option value="${pid}" ${isTheSavedChoice(target, pid) ? "selected" : ""}>${(p.name ?? "") || "Unknown province (" + ((provDirectionLabel(curId, pid, wmProvs, report.worldMeta?.cols) ?? "") || "?") + ")"}${p.ownerName ? ` — ${p.ownerName}` : ""}</option>`;
 				}).filter(Boolean);
-				return opts.length ? kcHtml`<select id="po-target-${c.id}-${ph}" onchange="onMoveEdited(${kcArg(String(c.id))},${kcArg(ph)})">${opts}</select>${theRefusedMarchsNote(c.id, ph, theOptionAFieldOpensOn(opts))}${theUpdateMeNote(c.id, ph)}${hintHtml}` : kcHtml`<input id="po-target-${c.id}-${ph}" type="text" value="" placeholder="No adjacent province to march into" disabled>${hintHtml}`;
+				return opts.length ? kcHtml`<select id="po-target-${c.id}-${ph}" onchange="onMoveEdited(${kcArg(String(c.id))},${kcArg(ph)})">${opts}</select>${theBoxOfAMarchOrderedOnlyIfWon(c, ph, extra)}${theRefusedMarchsNote(c.id, ph, theOptionAFieldOpensOn(opts))}${theUpdateMeNote(c.id, ph)}${hintHtml}` : kcHtml`<input id="po-target-${c.id}-${ph}" type="text" value="" placeholder="No adjacent province to march into" disabled>${hintHtml}`;
 			}
 			if (cfg.provKind === "sea_adjacent") {
 				const curLoc = predictedLocation(c.id, ph);
@@ -18664,7 +18886,7 @@ function buildTargetField(c, ph, saved) {
 		}
 		if (cfg.target === "character") {
 			const here = predictedLocation(c.id, ph)?.id ?? c.locationId;
-			const opts = (report.visibleChars ?? []).filter((x) => x.locationId === here && (x.player === null || x.player !== c.player)).map((x) => kcHtml`<option value="${x.id}"${realmOptStyleP(x.player, report)} ${isTheSavedChoice(target, x.id) ? "selected" : ""}>${aHerosNameMarkedWanderingOnce(x.name, x.player === null)}${x.isKing ? " 👑" : ""}${x.player === null ? "" : ` ⚔ (${String(realmNameP(x.player, report))})`} —${(x.locationName ?? "") || "?"}</option>`);
+			const opts = theHeroesSeenWhomAnOrderMayStillName(report.visibleChars, c.id, ph).filter((x) => x.locationId === here && (x.player === null || x.player !== c.player)).map((x) => kcHtml`<option value="${x.id}"${realmOptStyleP(x.player, report)} ${isTheSavedChoice(target, x.id) ? "selected" : ""}>${aHerosNameMarkedWanderingOnce(x.name, x.player === null)}${x.isKing ? " 👑" : ""}${x.player === null ? "" : ` ⚔ (${String(realmNameP(x.player, report))})`} —${(x.locationName ?? "") || "?"}</option>`);
 			return opts.length ? kcHtml`<select id="po-target-${c.id}-${ph}">${opts}</select>${hintHtml}` : kcHtml`<input id="po-target-${c.id}-${ph}" type="text" value="" placeholder="No enemy hero in your province this phase" disabled>${hintHtml}`;
 		}
 	}
@@ -18679,9 +18901,11 @@ function buildTargetField(c, ph, saved) {
 				const id = parseInt(_initSel.slice(5));
 				return isNaN(id) ? null : wProvs.find((p) => p.id === id) ?? null;
 			})();
+			const refusal = theNoteOfAMarchExpectedToBeTurnedBack(c.id, ph, theProvinceAMarchsFieldNames(_initSel));
 			return kcHtml`<select id="po-target-${c.id}-${ph}" onchange="onMoveEdited(${kcArg(String(c.id))},${kcArg(ph)})">${dirOpts}${stayOpt}</select>${edgeNote}
-        ${theRefusedMarchsNote(c.id, ph, _initSel)}
-        <div id="po-move-mode-${c.id}-${ph}">${theMoveModeNoteToward(c, _initDest, ph)}</div>
+        ${theBoxOfAMarchOrderedOnlyIfWon(c, ph, extra)}
+        ${theRefusedMarchsNote(c.id, ph, _initSel, refusal)}
+        <div id="po-move-mode-${c.id}-${ph}">${refusal ? "" : theMoveModeNoteToward(c, _initDest, ph)}</div>
         ${theUpdateMeNote(c.id, ph)}`;
 		}
 		case "Night Attack": {
@@ -18796,7 +19020,7 @@ function buildTargetField(c, ph, saved) {
 		case "Spy": {
 			const here = predictedLocation(c.id, ph);
 			const hereId = here ? here.id : c.locationId;
-			const foes = (report.visibleChars ?? []).filter((x) => x.id !== c.id && x.locationId === hereId && (x.player === null || x.player !== c.player));
+			const foes = theHeroesSeenWhomAnOrderMayStillName(report.visibleChars, c.id, ph).filter((x) => x.id !== c.id && x.locationId === hereId && (x.player === null || x.player !== c.player));
 			const spyLvl = effSkillP(c, "spy");
 			const wmSpy = report.worldMeta?.provinces ?? [];
 			const whereHeSpies = wmSpy.find((p) => p.id === hereId);
@@ -18837,7 +19061,7 @@ function buildTargetField(c, ph, saved) {
         <div style="font-size:.7rem;color:var(--stone);margin-top:3px">They ride out only <em>after</em> every non-moving order of the phase has resolved — so a spell cast on them, a column handed over or an item passed to them <strong>in the same phase</strong> reaches them first, and they still arrive before any invader marches in. Only support ordered for a phase <em>after</em> they have gone misses them: a spell on them is then never worked (no casting slot lost), a transfer is refused with the troops kept, and a Send Item follows by courier.</div>`;
 		}
 		case "Encounter Character": {
-			const allSeen = (report.encounterTargets ?? []).filter((x) => x.id !== c.id);
+			const allSeen = theHeroesSeenWhomAnOrderMayStillName(report.encounterTargets, c.id, ph).filter((x) => x.id !== c.id);
 			const reasonOf = (x) => x.untargetable === "faceless" ? "no face anyone can remember — cannot be hunted" : x.untargetable === "captive" ? "held captive — cannot be hunted" : aHeroACharmSeizesWillNotHuntThisQuarry(c.theRealmACharmSeizedHimFrom, x.player) ? "his own lord's hero: he will not hunt him" : x.isKing && !c.isKing ? "only your king may hunt a king" : null;
 			const targets = allSeen.filter((x) => !reasonOf(x));
 			if (allSeen.length === 0) return kcHtml`<input id="po-target-${c.id}-${ph}" type="text" value="" placeholder="No enemy characters in sight (own / occupied / spied provinces)" disabled>`;
@@ -18852,7 +19076,7 @@ function buildTargetField(c, ph, saved) {
 		case "Steal": {
 			const thiefLvl = effSkillP(c, "thief");
 			const loc = predictedLocation(c.id, ph);
-			const _allVisEnemy = (report.visibleChars ?? []).filter((x) => x.player !== null && x.player !== c.player);
+			const _allVisEnemy = theHeroesSeenWhomAnOrderMayStillName(report.visibleChars, c.id, ph).filter((x) => x.player !== null && x.player !== c.player);
 			const visibleEnemyChars = loc ? _allVisEnemy.filter((x) => x.locationId === loc.id) : [];
 			const _elsewhere = _allVisEnemy.length - visibleEnemyChars.length;
 			const pdS = loc ? provOrderData[String(loc.id)] : null;
@@ -18971,7 +19195,8 @@ function buildTargetField(c, ph, saved) {
 			if (!aHeroMayGiveTheAlignmentOrderAsKingOrNot(theAlignmentOrdersRow("Broker"), c.isKing)) return kcHtml`<input id="po-target-${c.id}-${ph}" type="text" value="" placeholder="Only the KING commands the brokers" disabled>`;
 			const thePriceOfWord = theRowsNumber(theAlignmentOrdersRow("Broker"), "thePriceOfWordFromAProvince");
 			const heldOrVisited = new Set([...(report.ownedProvinces ?? []).map((p) => p.id), ...report.visitedProvinceIds ?? []].map(String));
-			const hireOpts = Object.entries(provOrderData).filter(([provId]) => heldOrVisited.has(provId)).flatMap(([, pd]) => thereOrTheTypeError(pd, "'availableHeroes'").availableHeroes ?? []).map((h) => {
+			const outOfReach = theHeroesOutOfReachOfAHire(c.id, ph);
+			const hireOpts = Object.entries(provOrderData).filter(([provId]) => heldOrVisited.has(provId)).flatMap(([, pd]) => thereOrTheTypeError(pd, "'availableHeroes'").availableHeroes ?? []).filter((h) => !outOfReach.has(String(h.id))).map((h) => {
 				const w = heroHireWageOfP(h, report);
 				if (w == null) return "";
 				return kcHtml`<option value="hire:${h.id}" ${target === "hire:" + String(h.id) ? "selected" : ""}>🤝 Hire remotely: ${h.name} (${h.race}/${h.alignment}) in ${h.locationName} — ${heroFameTextP(h)} — ${theHireListsWordsForAHerosPriceAndWage(h, w, report)}</option>`;
@@ -19213,8 +19438,11 @@ function buildTargetField(c, ph, saved) {
 		}
 		case "Hire Hero": {
 			const loc = predictedLocation(c.id, ph);
-			const heroes = (loc ? provOrderData[String(loc.id)] : null)?.availableHeroes ?? [];
-			if (heroes.length === 0) return kcHtml`<input id="po-target-${c.id}-${ph}" type="text" value="" placeholder="${loc ? `No wandering heroes in ${String(loc.name)}` : "No heroes available"}" disabled>`;
+			const pd = loc ? provOrderData[String(loc.id)] : null;
+			const outOfReach = theHeroesOutOfReachOfAHire(c.id, ph);
+			const heroesHere = pd?.availableHeroes ?? [];
+			const heroes = heroesHere.filter((h) => !outOfReach.has(String(h.id)));
+			if (heroes.length === 0) return kcHtml`<input id="po-target-${c.id}-${ph}" type="text" value="" placeholder="${loc ? `No ${heroesHere.length ? "other hero to hire" : "wandering heroes"} in ${String(loc.name)}` : "No heroes available"}" disabled>`;
 			const opts = heroes.map((h) => {
 				const topSkill = heroFameTextP(h);
 				const kAlign = theAlignmentARealmReadsAs(report.kingdom?.alignment);
@@ -19457,10 +19685,12 @@ function doesAnOrdersFieldReadWhereHeStands(action) {
 	].includes(mastery.target) || ["move_adjacent", "sea_adjacent"].includes(mastery.provKind ?? "");
 }
 /** The orders whose fields list what earlier orders change though he stays where he is: a garrison, his companies, his
-*  items, the companies a province still raises, the comrades beside him. */
+*  items, the companies a province still raises, the comrades beside him, the heroes still for hire. */
 var THE_ORDERS_WHOSE_LISTS_EARLIER_ORDERS_CHANGE = /* @__PURE__ */ new Set([
+	"Broker",
 	"Disband Army",
 	"Equip Items",
+	"Hire Hero",
 	"Leave/Transfer Army",
 	"Perform Rite",
 	"Pick Up Army",
@@ -19469,9 +19699,19 @@ var THE_ORDERS_WHOSE_LISTS_EARLIER_ORDERS_CHANGE = /* @__PURE__ */ new Set([
 	"Send Item",
 	"Use Item"
 ]);
-/** What the field of such an order lists now, whatever is chosen in it: the field with nothing chosen ('' for the other
-*  orders). */
-var whatItsFieldLists = (c, ph, action) => THE_ORDERS_WHOSE_LISTS_EARLIER_ORDERS_CHANGE.has(action) ? String(buildTargetField(c, ph, { action })) : "";
+/** The orders aimed at a hero the report shows, but the mastery orders (each says so by its target): a wandering hero an
+*  earlier order hires leaves their lists. */
+var THE_ORDERS_AIMED_AT_A_HERO_SEEN = /* @__PURE__ */ new Set([
+	"Cast Spell",
+	"Encounter Character",
+	"Spy",
+	"Steal",
+	"Use Item"
+]);
+var isAnOrderAimedAtAHeroSeen = (action) => THE_ORDERS_AIMED_AT_A_HERO_SEEN.has(action) || L79_ORDERS[inWords$1(action)]?.target === "character";
+/** What the field of such an order lists now, whatever is chosen in it: the field with nothing chosen, and the heroes
+*  the realm serves by then, whom an order aimed at a hero leaves out ('' for the other orders). */
+var whatItsFieldLists = (c, ph, action) => [THE_ORDERS_WHOSE_LISTS_EARLIER_ORDERS_CHANGE.has(action) ? String(buildTargetField(c, ph, { action })) : "", isAnOrderAimedAtAHeroSeen(action) ? [...theHeroesOutOfReachOfAHire(c.id, ph)].sort().join(",") : ""].join("");
 /** What each field on the form listed when it was drawn, by the place it is drawn in. */
 var whatEachFieldListed = /* @__PURE__ */ new WeakMap();
 /** The province the hero is forecast to stand in as the phase begins, as a field's place keeps it ('' for none). */
@@ -19764,7 +20004,8 @@ function theMarchsFieldRebuilt(char, ph, action) {
 	const savedT = getOrderTarget(char.id, ph);
 	drawAnOrdersField(wrap, char, ph, {
 		action: theActionOrNone(action),
-		target: savedT
+		target: savedT,
+		extra: getOrderExtra(char.id, ph)
 	});
 	const note = savedT ? document.getElementById(`po-move-note-${String(char.id)}-${String(ph)}`) : null;
 	if (!note) return;
@@ -20466,7 +20707,7 @@ async function submitOrders() {
 	btn.disabled = true;
 	btn.textContent = "Saving…";
 	let missingCount = 0;
-	chars.filter((c) => c.alive !== false).forEach((c) => {
+	chars.filter((c) => c.alive !== false && !c.captive).forEach((c) => {
 		const hiredPh = c.hiredInPhase ?? -1;
 		SEASONS.forEach((_, ph) => {
 			if (ph <= hiredPh) return;
@@ -20786,10 +21027,7 @@ async function doJoinGame(gameId) {
 	theMessageBox(msg).innerHTML = "<div class=\"msg-info\">Joining game…</div>";
 	{
 		const { data: gRow } = await thePagesDb.thePlayersGames.thisGamesWorldAndState(gameId);
-		let cfg = {};
-		try {
-			cfg = typeof gRow?.game_state === "string" ? theStateParsed(gRow.game_state) : thisOrElse(gRow?.game_state, {});
-		} catch {}
+		const cfg = theSavedWorldOfTheGame(gRow);
 		if (gRow?.status === "setup" && theField(cfg, "visibility") === "private") {
 			const invited = theField(cfg, "invited");
 			if (!(isAList(invited) ? invited : []).includes(theAccountsId)) {
@@ -21430,6 +21668,58 @@ function buildChronicle(log, chars_for_log) {
 		theElementWithTheId("report-log", HTMLElement).innerHTML = theChronicle;
 	}
 }
+// src/ui/player/the-realms-a-divine-realm-crusades-against-named-in-the-realms-block-of-the-orders-form.ts
+/** One line a crusade ('' for a realm with none, so it sees nothing new). */
+function theCrusadesOfTheRealmsBlock(report) {
+	const crusades = report.kingdom?.crusades ?? [];
+	if (!crusades.length) return "";
+	const known = report.diplomacy?.known ?? [];
+	return kcHtml`<div id="orders-crusades" style="padding:4px 0">
+        ${crusades.map((x) => kcHtml`<div style="padding:2px 0;font-size:.78rem"><span class="pill" style="background:#f3e3b3;color:#5c3d14">✠ Crusade</span> against <strong>${known.find((k) => k.index === x.against)?.name ?? "A realm"}</strong>, proclaimed in turn ${x.since}</div>`)}
+      </div>`;
+}
+// src/ui/player/the-ransom-part-of-the-realms-block-on-the-orders-form.ts
+/** The realm's captives whose ransom may still be paid with the orders of the turn `turn`: not one past his last turn to
+*  pay, nor one whose price an older report doesn't give. */
+function theCaptivesWhoseRansomMayStillBePaid(heroes, turn) {
+	return heroes.flatMap(({ id, name, alive, captive }) => alive !== false && captive?.price !== void 0 && captive.lastTurn !== void 0 && turn <= captive.lastTurn ? [{
+		id,
+		name: name ?? "a hero",
+		heldBy: captive.realmName,
+		price: captive.price,
+		lastTurn: captive.lastTurn
+	}] : []);
+}
+/** How a Ransom button looks: as the block's other buttons do, filled while it is pressed. */
+var theLookOfTheButton = (pressed) => `font-family:'Cinzel',serif;font-size:.68rem;padding:5px 10px;border:1px solid #701010;background:${pressed ? "#701010" : "transparent"};color:${pressed ? "#fff" : "#701010"};border-radius:2px;cursor:pointer`;
+var theWordsOnTheButton = (pressed) => pressed ? "✓ Ransom will be paid" : "⛓ Pay the Ransom";
+/** The Ransom part, each button pressed where `chosen` names the captive ('' with no captive to ransom: no part). */
+function theRansomPartOfTheRealmsBlock(captives, chosen) {
+	if (!captives.length) return "";
+	return kcHtml`<div id="orders-ransoms">
+        <div style="font-family:Cinzel,serif;font-size:.8rem;color:var(--ink);display:flex;align-items:center;gap:8px;padding:8px 0 4px;border-top:1px solid var(--parchment-dark);margin-top:8px">
+          <span style="font-size:1rem">⛓</span><span style="font-weight:600">Ransom</span></div>
+        ${captives.map((x) => {
+		const pressed = chosen.includes(String(x.id));
+		return kcHtml`<div style="padding:3px 0;font-size:.78rem;display:flex;flex-wrap:wrap;gap:4px 10px;align-items:center">
+          <span><strong>${x.name}</strong>, held captive by ${x.heldBy}: ${x.price}g, payable until turn ${x.lastTurn}.</span>
+          <button type="button" id="ransom-pay-${x.id}" aria-pressed="${pressed ? "true" : "false"}" onclick="pressTheRansomButton(${kcArg(String(x.id))})" style="${theLookOfTheButton(pressed)}">${theWordsOnTheButton(pressed)}</button>
+        </div>`;
+	})}
+        <div style="font-size:.72rem;color:#3a3224">A ransom is paid as this turn starts. The hero then stands in your home province, and gives orders again the turn after. Unpaid by the end of his last turn, he is released.</div>
+      </div>`;
+}
+/** Presses the captive's Ransom button, or lets it out again. It is a change on the orders column like any other, so the
+*  treasury ledger is drawn again. */
+function pressTheRansomButton(heroId) {
+	const button = document.getElementById(`ransom-pay-${heroId}`);
+	if (!button) return;
+	const pressed = button.getAttribute("aria-pressed") !== "true";
+	button.setAttribute("aria-pressed", String(pressed));
+	button.style.cssText = theLookOfTheButton(pressed);
+	button.textContent = theWordsOnTheButton(pressed);
+	button.dispatchEvent(new Event("change", { bubbles: true }));
+}
 // src/ui/player/orders-form.ts
 /** The Victor's Choice's options on the form, each with its words; the numbers are its row's. */
 var THE_VICTORS_CHOICE_OPTIONS = [
@@ -21467,6 +21757,11 @@ function theSavedWords(value) {
 	if (typeof value === "string") return value;
 	throw new TypeError(`${typeof value} is not words: it has no startsWith or toLowerCase`);
 }
+/** The captives the saved orders pay for (Pay the Ransom), by id. */
+function theRansomsOrdersPay(saved) {
+	const ids = theField(saved, "payRansoms");
+	return Array.isArray(ids) ? ids.map(String) : [];
+}
 /** The value of the page's field with the id `id`, as `document.getElementById(id)?.value` read it. */
 function theValueOfThePagesFieldOrNone(id) {
 	const el = document.getElementById(id);
@@ -21492,7 +21787,8 @@ function renderOrderLedgerP() {
 		mercs: "🗡 Mercenaries",
 		heroes: "🧙 Heroes",
 		intel: "🕵 Intelligence",
-		other: "✦ Rites"
+		other: "✦ Rites",
+		ransoms: "⛓ Ransoms"
 	};
 	const parts = Object.entries(L.cats).filter(([, x]) => x.g > 0).map(([key, x]) => kcHtml`<span style="white-space:nowrap">${LBL[key]} <strong>${x.g}g</strong>${x.n > 1 ? kcHtml` <span style="color:var(--stone)">(${x.n})</span>` : ""}</span>`);
 	const neg = L.left < 0, pneg = L.projected < 0;
@@ -21570,7 +21866,8 @@ function theOrdersFormBuilt(charsHanded, alreadySubmitted, existingOrders, turnN
 		const SEASONS_RO = KC_SEASONS.slice();
 		const theSubmittedOrders = String(kcHtml`<div style="opacity:.65;pointer-events:none;user-select:none">
       <div style="font-family:Cinzel,serif;font-size:.72rem;color:var(--stone);text-transform:uppercase;letter-spacing:.08em;padding:6px 0 8px">Submitted orders (read-only):</div>
-      ${chars.filter((c) => c.alive !== false).map((c) => {
+      ${theCaptivesWhoseRansomMayStillBePaid(chars, report.turn ?? 0).filter((x) => theRansomsOrdersPay(savedOrders).includes(String(x.id))).map((x) => kcHtml`<div style="font-size:.78rem;padding:0 0 8px">⛓ Ransom paid: <strong>${x.name}</strong>, ${x.price}g to ${x.heldBy}</div>`)}
+      ${chars.filter((c) => c.alive !== false && !c.captive).map((c) => {
 			const cOrders = theSavedList(thisOrElse(theField(savedO, String(c.id)), []), "cOrders.some");
 			return kcHtml`<div style="margin-bottom:12px;border:1px solid var(--stone);border-radius:3px;overflow:hidden">
           <div style="font-family:Cinzel,serif;font-size:.85rem;padding:6px 10px;background:var(--parchment-dark)">${c.isKing ? "👑" : "⚔"} ${c.name}</div>
@@ -21639,8 +21936,7 @@ function theOrdersFormBuilt(charsHanded, alreadySubmitted, existingOrders, turnN
 	const savedOrders = thisOrElse(theField(rawSaved, "orders"), rawSaved);
 	_draftOrdersSnapshot = itOrAnEmptyRecord(savedOrders);
 	const savedEncounterPlans = itOrAnEmptyRecord(theField(rawSaved, "encounterPlans"));
-	const theRansomsDrafted = theField(rawSaved, "payRansoms");
-	const theRansomsSaved = Array.isArray(theRansomsDrafted) ? theRansomsDrafted.map(String) : [];
+	const theRansomsSaved = theRansomsOrdersPay(rawSaved);
 	const theDiplomacySaved = theField(rawSaved, "diplomacy");
 	if (theDiplomacySaved && typeof theDiplomacySaved === "object") diploChoices = { ...theDiplomacySaved };
 	if (theField(rawSaved, "callReckoning") === true) reckoningCall = true;
@@ -21659,6 +21955,8 @@ function theOrdersFormBuilt(charsHanded, alreadySubmitted, existingOrders, turnN
         <div style="font-family:Cinzel,serif;font-size:.8rem;color:var(--ink);display:flex;align-items:center;gap:8px;padding:2px 0 4px">
           ${theGameMayOnlyDeclareWar(report) ? kcHtml`<span style="font-size:1rem">⚔</span><span style="font-weight:600">Declare war</span>` : kcHtml`<span style="font-size:1rem">🤝</span><span style="font-weight:600">Diplomacy — declarations this turn</span>`}</div>
         <div id="orders-diplomacy"></div>
+        ${theGameMayOnlyDeclareWar(report) ? theCrusadesOfTheRealmsBlock(report) : ""}
+        ${theRansomPartOfTheRealmsBlock(theCaptivesWhoseRansomMayStillBePaid(chars, report.turn ?? 0), theRansomsSaved)}
         <div style="font-family:Cinzel,serif;font-size:.8rem;color:var(--ink);display:flex;align-items:center;gap:8px;padding:8px 0 4px;border-top:1px solid var(--parchment-dark);margin-top:8px">
           <span style="font-size:1rem">👑</span><span style="font-weight:600">Call the Reckoning</span></div>
         <div id="reckoning-wrap" style="font-size:.72rem"></div>
@@ -21667,7 +21965,7 @@ function theOrdersFormBuilt(charsHanded, alreadySubmitted, existingOrders, turnN
         <div id="concede-wrap" style="font-size:.72rem"></div>
       </div>
     </div>`;
-	const _orderChars = chars.filter((c) => c.alive !== false);
+	const _orderChars = chars.filter((c) => c.alive !== false && !c.captive);
 	const _reorderNote = _orderChars.length > 1 ? kcHtml`<div style="font-size:.72rem;color:var(--stone);padding:2px 2px 8px">Use the <strong>▲ ▼</strong> arrows on a hero's header to move them up or down this column — group your heroes however suits your planning. The arrangement is kept from turn to turn.</div>` : "";
 	const theForm = String(kcHtml`${_realmTop}${discoveryChoiceBlockHTML()}${_reorderNote}${heirSelectorHTML(chars)}${_orderChars.map((c, _hi) => {
 		const _hn = _orderChars.length;
@@ -21706,7 +22004,6 @@ function theOrdersFormBuilt(charsHanded, alreadySubmitted, existingOrders, turnN
 			return kcHtml`<div style="flex-basis:100%;width:100%;color:var(--item-ink);font-weight:600">${itemAcquiredTagP(it)}🔮 ${itemLoreTip(it, it.name)}${itemTierTagP(it)}${itemBoundTag(it, c)}${itemUsableBy(it, c) ? itemSlotTag(it, c) : ""}${it.desc ? kcHtml` <span style="color:var(--item-desc);font-weight:400">(${it.desc})</span>` : ""}</div>`;
 		})}
       </div>
-      ${c.captive?.price !== void 0 && c.captive.lastTurn !== void 0 && (report.turn ?? 0) <= c.captive.lastTurn ? kcHtml`<label style="display:block;margin:4px 0 6px;font-size:.8rem;color:#701010"><input type="checkbox" id="ransom-pay-${c.id}"${theRansomsSaved.includes(String(c.id)) ? " checked" : ""}> ⛓ <strong>Pay the Ransom</strong>: ${c.captive.price}g to ${c.captive.realmName}, as this turn starts (payable until turn ${c.captive.lastTurn}). He then stands in your home province, and gives orders again the turn after.</label>` : ""}
       <div class="orders-char-body">
         ${SEASONS.map((season, ph) => {
 			const locked = hiredPh >= 0 && ph <= hiredPh;
@@ -22339,8 +22636,11 @@ function theOrdersColumnShowsAPastTurnsOrders(label, viewed, next) {
 		const at = arrangement.indexOf(inWords(theFieldOf(hero, "id")));
 		return at < 0 ? arrangement.length : at;
 	};
-	const heroes = theListOf(theFieldOf(viewed, "characters")).filter((hero) => theFieldOf(hero, "alive") !== false && !A_PRE_ORDER_CARD.test(inWords(theFieldOf(hero, "id")))).toSorted((a, b) => placeOf(a) - placeOf(b));
-	const listed = new Set(heroes.map((hero) => inWords(theFieldOf(hero, "id"))));
+	const isCaptive = (hero) => isARecord(theFieldOf(hero, "captive"));
+	const theHeroesThatTurn = theListOf(theFieldOf(viewed, "characters"));
+	const captives = theHeroesThatTurn.filter(isCaptive).map((hero) => inWords(theFieldOf(hero, "id")));
+	const heroes = theHeroesThatTurn.filter((hero) => theFieldOf(hero, "alive") !== false && !A_PRE_ORDER_CARD.test(inWords(theFieldOf(hero, "id")))).filter((hero) => !isCaptive(hero)).toSorted((a, b) => placeOf(a) - placeOf(b));
+	const listed = /* @__PURE__ */ new Set([...heroes.map((hero) => inWords(theFieldOf(hero, "id"))), ...captives]);
 	const others = Object.keys(isARecord(orders) ? orders : {}).filter((id) => !listed.has(id));
 	theOrdersColumnShowsReadOnly(kcHtml`${heading}
     <div style="font-size:.76rem;color:var(--stone);padding:0 0 8px">The orders your realm gave this turn, as sent. Read only.</div>
@@ -22664,7 +22964,7 @@ function renderReportView(report) {
 	const playerAlignment = theAlignmentARealmReadsAs(kingdom.alignment);
 	const alignSummary = {
 		Divine: `Your realm walks in the light of the divine. White Magic: for each hero of yours who has trained it to level one or more, it counts one level higher, as an item's bonus does. Should any of your characters — king or hero — fall, divine grace will return them to life at the start of the next turn, restored to half health but stripped of armies and items — but ONLY upon consecrated ground: they rise in the nearest consecrated province you still hold, and the miracle spends that province's consecration. If the realm holds no consecrated province when the time comes, the grace is lost (a fallen king is then succeeded by an heir). The grace never reaches a character slain on blighted land, nor one whose soul a hero of an Undead realm bound by slaying him, until that realm's king falls. Consecrate for 5g: any hero of yours with White Magic 2 or more (as it counts) may sanctify the province he stands in, if your realm holds it and it borders your capital (while you hold it) or ground you have already consecrated — never the capital itself. Holy ground grows outward from the capital one province at a time, with no limit. Tithes: Consecrated ground yields +30% tax, and it is where your fallen are restored. Smite the Unholy: your hosts and garrisons fight at ×1.5 against the forces of an Evil realm, and at ×1.75 against an Undead realm. Holy defence: your hosts and garrisons, defending a consecrated province of yours, fight at ×1.5 against any attacker. The Last Rites: every company killed in a battle in a consecrated province of yours, on either side, leaves no grave, even if the battle costs you the province, and none rise for the Iron Throne of Skulls. Blessed levies: companies of your own peoples recruited in a consecrated province muster as Veterans, not Average. Proclaim Crusade: once a turn your king names a realm you are at war with; the crusade costs 10% of the gold your realm collected at the last Early Winter, rounded up, at once and at each Early Winter after, each crusade apart. While it lasts your hosts and garrisons fight at ×1.5 against the forces of the realm crusaded against (against an Evil or Undead realm, only the better of this and Smite the Unholy counts), and a province your hero takes from that realm is consecrated at once, free, wherever it lies. Hounds of God: while it lasts, a hero of yours who chases or Encounters has +10% on his chance to catch one of that realm's heroes. Holy wrath: in every fight between a hero of yours and one of that realm's heroes, the duel before a battle too, he fights at his Melee +1, even trained past 5 (never above 9), and each of his melee blows does 25% more harm, rounded up. It ends when the king gives End Crusade, once the war ends, or at an Early Winter you can't pay it. Guard it: a consecrated province that is captured loses its consecration at once, and one unit of the army that takes it, drawn by lot, rises a quality tier under an Evil or an Undead crown, and none under any other creed; an Undead realm's capture also desecrates it, and it can never be consecrated again. Your creed gives your armies no fanatical zeal of its own: they are seized by it only as far as your realm's discoveries add a chance. But beware: your court is priced at the far end of the alignment spectrum — dark-hearted heroes cost dearly, and Undead heroes will never serve you at all.`,
-		Good: `Your realm is known for honour and fellowship. Tactical: for each hero of yours who has trained it to level one or more, it counts one level higher, up to the usual limit of 5. Fellowship of the Table: in a battle, each companion of his with Tactical 1 or more (another living hero of your realm or of an ally, standing in his province) adds 1 to the commander's Tactical, up to the usual limit of 5. And a hero of yours struck down in a fight with another hero, a companion beside him, is not slain: his companions carry him off the field with 1 HP, and he loses one of his magic items, chosen at random, to the hero who struck him down (Battlefield Surgery is rolled first: if it saves him, he loses nothing). And against a lair's guardians, he adds half the Melee of his best companion (his items and auras included), rounded up, to his own, up to Melee's limit of 9. And a Rest he takes with a companion beside him heals double: the whole heal, after every other raise, up to his most HP. Shield of the Realm: companies stationed in a province you own with no hero leading them draw half wages, and, when it is attacked, fight at ×1.5 in its defence — your soldiers know the ground they hold is held justly. And a host of yours on Defend answers an attack on one of your provinces as far as 2 provinces away. The Victor's Choice: after each battle he wins as commander, a hero of yours takes the choice set on his orders. Mercy: the best beaten company that drops a step joins him for half its recruit price (one a battle). Parole: each beaten company that drops a step pays your realm 3g. Tend the Wounded: his best company the battle destroyed lives, a step lower. With none set, he takes Parole. Swear a Vow: standing in a province you own, a hero of yours swears one of five vows (the Quest, the Banner, the Champion, Mercy or the Lore) and keeps it until he dies; each vow is held by one hero of your realm at a time, and each grants him a boon and binds him with a bond, which limits the orders he may give. Lend the King's Arm: once a turn, at no cost, your king names a hero of your realm and a skill he has trained; from that phase to the turn's end the hero adds the king's trained level in it to his own, up to 9, and the king counts none. That counts for what each does with the skill (fighting, research, spells, a spy's watch, who acts first) and for the hero's passive mastery perks, never a mastery order; what each is keeps his own level: his wage, his fame, his titles, his maximum HP, the mastery orders and his Practice; the king keeps his masteries. Neither learns or loses a level. Watch-fires: as far as 2 provinces from your land, in a province your realm has seen before, you see every hero of a realm at war with you who leads companies, on the map and in your report, with the rough size of his host and his best skill as his fame tells it (a Druidic king's host on Hidden Paths in forest or jungle excepted). Vow of the Quest: fighting a lair's guardians, his Melee and Archery count 2 levels higher, but he keeps only half the gold he wins from a lair. Vow of the Banner: attacking land his realm doesn't hold, the host he leads fights at ×1.5, but as its commander he always challenges the enemy commander. Vow of the Champion: when he fights another hero, except in the duel before a battle, his Melee and Archery count 2 levels higher, but he casts no spells in those fights. Vow of Mercy: at the end of each turn, each friendly hero who shares his province regains up to half his full hit points, and his province's Terror and plague are lifted, but no company may follow him. Vow of the Lore: each school of magic he has a level in, and his Sage, counts 1 level higher, but no other skill of his ever rises. Loyal hearts: no enemy's Charm can sway a hero of yours, and none of your heroes leaves your service when you can't pay him. No alliance with Evil or Undead: your realm may not ally with an Evil or Undead realm; a Treat that would make you allies is refused, but you may still make peace, and an alliance with one that stands ends in peace as the next turn begins. Shared sight: you and your ally each see what the other sees of a realm you are both at war with and have both met (its heroes, the hosts they lead and its garrisons), though a hero hidden by Invisibility stays hidden. Defend your ally's land: a host of yours on Defend answers an attack on your ally's province, by a realm at war with you both, as it answers one on yours, and a host of yours in your ally's province, or your ally's in yours, fights in its defence; leading that defence against a realm at war with you both, it fights at ×1.25 in its defence. Gifts of friendship: you and each ally earn gold every turn from the turn after you ally, 2g its first turn allied, rising 2g each turn after, with no limit. A just war: your hosts fight at ×1.25 against a realm that declared war on you or your ally, while that war lasts. Your creed gives your armies no fanatical zeal of its own: they are seized by it only as far as your realm's discoveries add a chance. A felled Cowardly foe who begs your mercy is spared 75% of the time. Sitting close to the centre of the alignment spectrum, most wandering heroes serve you cheaply.`,
+		Good: `Your realm is known for honour and fellowship. Tactical: for each hero of yours who has trained it to level one or more, it counts one level higher, up to the usual limit of 5. Fellowship of the Table: in a battle, each companion of his with Tactical 1 or more (another living hero of your realm or of an ally, standing in his province) adds 1 to the commander's Tactical, up to the usual limit of 5. And a hero of yours struck down in a fight with another hero, a companion beside him, is not slain: his companions carry him off the field with 1 HP, and he loses one of his magic items, chosen at random, to the hero who struck him down (Battlefield Surgery is rolled first: if it saves him, he loses nothing). And against a lair's guardians, he adds half the Melee of his best companion (his items and auras included), rounded up, to his own, up to Melee's limit of 9. And a Rest he takes with a companion beside him heals double: the whole heal, after every other raise, up to his most HP. Shield of the Realm: companies stationed in a province you own with no hero leading them draw half wages, and, when it is attacked, fight at ×1.5 in its defence — your soldiers know the ground they hold is held justly. And a host of yours on Defend answers an attack on one of your provinces as far as 2 provinces away. The Victor's Choice: after each battle he wins as commander, a hero of yours takes the choice set on his orders. Mercy: the best beaten company that drops a step joins him for half its recruit price (one a battle). Parole: each beaten company that drops a step pays your realm 3g. Tend the Wounded: his best company the battle destroyed lives, a step lower. With none set, he takes Parole. Swear a Vow: standing in a province you own, a hero of yours swears one of five vows (the Quest, the Banner, the Champion, Mercy or the Lore) and keeps it until he dies; each vow is held by one hero of your realm at a time, and each grants him a boon and binds him with a bond, which limits the orders he may give. Lend the King's Arm: once a turn, at no cost, your king names a hero of your realm and a skill he has trained; from that phase to the turn's end the hero adds the king's trained level in it to his own, up to 9, and the king counts none. That counts for what each does with the skill (fighting, research, spells, a spy's watch, who acts first) and for the hero's passive mastery perks, never a mastery order; what each is keeps his own level: his wage, his fame, his titles, his maximum HP, the mastery orders and his Practice; the king keeps his masteries. Neither learns or loses a level. Watch-fires: as far as 2 provinces from your land, in a province your realm has seen before, you see every other realm's hero and every local chieftain who leads companies, on the map and in your report, with the rough size of his host and, for a hero whose realm you have met, his best skill as his fame tells it (a Druidic king's host on Hidden Paths in forest or jungle excepted). Vow of the Quest: fighting a lair's guardians, his Melee and Archery count 2 levels higher, but he keeps only half the gold he wins from a lair. Vow of the Banner: attacking land his realm doesn't hold, the host he leads fights at ×1.5, but as its commander he always challenges the enemy commander. Vow of the Champion: when he fights another hero, except in the duel before a battle, his Melee and Archery count 2 levels higher, but he casts no spells in those fights. Vow of Mercy: at the end of each turn, each friendly hero who shares his province regains up to half his full hit points, and his province's Terror and plague are lifted, but no company may follow him. Vow of the Lore: each school of magic he has a level in, and his Sage, counts 1 level higher, but no other skill of his ever rises. Loyal hearts: no enemy's Charm can sway a hero of yours, and none of your heroes leaves your service when you can't pay him. No alliance with Evil or Undead: your realm may not ally with an Evil or Undead realm; a Treat that would make you allies is refused, but you may still make peace, and an alliance with one that stands ends in peace as the next turn begins. Shared sight: you and your ally each see what the other sees of a realm you are both at war with and have both met (its heroes, the hosts they lead and its garrisons), though a hero hidden by Invisibility stays hidden. Defend your ally's land: a host of yours on Defend answers an attack on your ally's province, by a realm at war with you both, as it answers one on yours, and a host of yours in your ally's province, or your ally's in yours, fights in its defence; leading that defence against a realm at war with you both, it fights at ×1.25 in its defence. Gifts of friendship: you and each ally earn gold every turn from the turn after you ally, 2g its first turn allied, rising 2g each turn after, with no limit. A just war: your hosts fight at ×1.25 against a realm that declared war on you or your ally, while that war lasts. Your creed gives your armies no fanatical zeal of its own: they are seized by it only as far as your realm's discoveries add a chance. A felled Cowardly foe who begs your mercy is spared 75% of the time. Sitting close to the centre of the alignment spectrum, most wandering heroes serve you cheaply.`,
 		Druidic: `Your realm is bound to the living world. Your king commands Druid 1 from the outset, and your heroes lead Creature armies — Thunderbirds, Forest Ents, Great Bears, Stone Giants, Unicorn Herd, Mammoth Host, Crimson Rocs, Whale Cohort and Great Turtles — by their Druid, as in every realm (a Creature needs its Druid level, and a hero leads at most as many Creature and Monster units as his Druid level). Druid: for each hero of yours who has trained it to level one or more, it counts one level higher, up to 9, its masteries too. Beast-friend: from Druid 1, each hero of yours leads 2 more; a Druid 0 hero leads none. The Wood Provides: the Creature companies in a host of yours that ends the turn in a forest or jungle province draw half wages (never less than half; Monsters and garrisons pay in full). Healers' fees: each hero of yours in a province of a people, whoever holds it, earns you 1g for each 2 levels of his Druid, rounded up (none on consecrated, terrorised or blighted land). Green healing: each hero of yours who ends the turn in a forest or jungle province regains half his most hit points, rounded up, never past full. Hidden Paths: once a turn, free, your king takes the hidden paths; until the next turn's orders, whenever his host stands in a forest or jungle province, no realm sees it from its border or by its watch-fires (a realm still sees it in a province it holds, beside its own hero, or by a spell). Grow the Wild: a hero of yours with Druid 3 or more, as it counts, turns the plains or desert province he stands in, which you hold, into forest or jungle, as you choose, for good, for 5g; only the ground changes. Your home province is forest or jungle. At least one Creature province lies within two provinces of your home, where the map allows. Home of the Wild: in a forest or jungle province every company of yours fights at ×1.5 strength, attacking or defending, a garrison with no hero too. The beasts are yours: your forces fight at ×1.5 attacking a Creature province no realm holds. Beast mastery: each level of Druid your commander holds above a beast's need adds +40% to it, up to +100%. Your creed gives your armies no chance of fanaticism: only your discoveries can stir it. Your central place on the spectrum keeps most heroes affordable.`,
 		Neutral: `Your realm prizes pragmatism above all. Sage: for each hero of yours who has trained it to level one or more, it counts one level higher, as an item's bonus does, up to 5, a Research's chance included; your king's first Sage 1 counts 2. Guilds: Spy and Thief: for each hero of yours who has trained either to level one or more, it counts one level higher, as an item's bonus does, up to 5, and the chance of each rise in either is double. Open ranks: every humanoid company of yours fights at ×1.2, whatever its race and your king's, in place of kinship and the old grudges, and your heroes lead any humanoid race with no Druid. Markets: province tax income flows 20% richer than other realms — traders and merchants gravitate toward your neutral courts. Standing at the exact centre of the alignment spectrum, EVERY wandering hero asks you only 2g or 3g a turn for his alignment — the cheapest court in the world — plus the skill premium every realm pays for a hero who has grown. The League hires best: a mercenary band costs you half the going rate (never under 1g), and joins you one quality tier higher. The bands come to the League: each turn a mercenary band on land walks one step toward the nearest capital a Neutral realm holds, and waits there to be hired, by anyone. Deserters turn mercenary: when your side wins a battle, each beaten company that would disband stands in the battle's province as a Green mercenary band instead, for any realm to hire. Condottieri: a company you hire from a mercenary band fights at ×1.5 for the rest of the game, and at ×1.75 against a side with a Creature or Monster company in it, whoever leads it. Trade Pact (any hero, the king too): buy the province he stands in, with no battle, if its people are humanoid, for 2g for each point of its tax, or 3g a point if another realm holds it, and that realm gets half the price; never a home province, nor one its holder’s companies stand in; an unclaimed province’s chieftain wanders there and his companies become mercenary bands. Ransom: a hero of yours set to take captives (on unless you turn it off on his orders) takes alive the hero of another realm he strikes down in a fight between two heroes, and the beaten commander of a battle he wins who lost half or more of the companies he led into it; never a king. The captive keeps 1 HP, loses one magic item to his captor, gives no orders, travels with his captor, can't be hunted and draws no wage; his companies fall back to his realm's nearest province. His realm may pay his ransom in the 3 turns after, 1g for each level of his trained skills, to your treasury; unpaid, he is released, a wanderer. Embargo (king, once a turn): for 10g, name a realm your crown has met; for 3 turns it collects 20% less of its province tax, and its Creature and Monster companies cost ×2 to recruit. Broker: your king trades in influence rather than marches — they may hire a wandering hero who stands in a province the realm holds or has visited, without leaving their hall (he serves from wherever he stands), or buy a guaranteed full Spy report on any province the realm holds, has visited or has explored, for 2g. Your creed gives your armies no zeal of its own.`,
 		Pagan: `Your realm draws on ancient and forgotten powers. Explorer: for each hero of yours who has trained it to level one or more, it counts one level higher, as an item's bonus does, up to 5, the share an Explore maps included. Your king walks the wild places from birth — Explorer 1 from the outset (so it counts 2). Perform Rite at ritual sites (about one land province in five holds one, spread across the world, never two side by side, most often in wild Creature and Monster country): the Wild Hunt binds two of the creatures of a wild province (the site's own, or one beside it you name) to your host as Veterans until the end of the following turn, needing no Druid, and the Rite of Blood sacrifices units to empower an equal number of others (+2 quality tiers each, to Elite); both only at a woken ritual site sacred to your gods or an ally's, while one is sacred to your realm. A ritual site is found by exploring, as a lair is: holding its province does not show it, an unfound one cannot be woken and gives no Ground of the Old Gods, and the one beside your capital is known to you from the start. In a province you hold, a hero's Rite of Awakening wakes its ritual site for 5g: the site is then sacred to your realm's gods and pays you 3g every turn, whoever holds the province. At a woken site there sacred to a Pagan realm not your ally, the Rite of Supplanting makes it sacred to your realm for 5g. The Rite of the Ley, free, steps a hero and his host from a woken site to another sacred to your gods or an ally's, whoever holds it; he arrives as a march would (turned back from the land of a realm you are at peace with, fighting where a realm at war with you holds it) and marches no further that turn. Call the Mist (the king, free, once a turn): until the turn's end, every hero, host and garrison at and beside the woken ritual sites sacred to your gods is hidden from realms not your allies (from their Spy and their allies' sight too; only Clairvoyance sees through, and each still sees its own land), and their Defend does not ride out there. The ancestors' watch: you see the province where each hero who served your realm when he died lies, and each province beside it, as if a hero of yours stood there, until he is raised or your realm falls (a king beyond recall, a later king having fallen since, is watched still); you meet the realm that holds a province the watch shows you, and the realm of each hero you see there, and may treat with them. Favour of the Old Gods: your Favour is 1 for each province you hold whose ritual site you have found, and 1 more for each of those woken and sacred to your gods (a site not yet found counts nothing); every company of yours, attacking or defending, a garrison with no hero too, fights 10% stronger for each point of Favour, with no limit. Ground of the Old Gods: defending a province you hold that holds a ritual site, your companies fight at least ×1.5 defending, or at their Favour's strength if higher, in place of Favour there. Blood Harvest: +2g per enemy unit your heroes destroy in a victory, and for each a 50% chance that one of the winning hero's own companies rises one quality tier (never an Elite, bound, summoned, charmed or risen one). Your creed gives your armies no zeal of its own.`,
@@ -23721,6 +24021,7 @@ Object.assign(window, {
 	onSpellChange,
 	openGameFresh,
 	openPreSchoolPicker,
+	pressTheRansomButton,
 	rebuildTargetWrap,
 	refreshAllMoveModeNotes,
 	refreshMessages,

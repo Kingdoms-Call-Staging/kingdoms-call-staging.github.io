@@ -19047,7 +19047,7 @@ var KC_UNIT_CLASS = {
 };
 var KC_UNIT_TYPES_RAISED_TWO_A_TURN_BESIDE_THE_GARRISONS_AND_THE_HUMANOID_FLEETS = ["Goblin Horde"];
 var KC_SEA_BEASTS_RAISED_AS_THE_PRIMAL_RACE_WHOEVER_RAISES_THEM = ["Whale Cohort", "Shark Shoals"];
-var KC_THE_POOR_SEAS_BEASTS_DEALT_TURN_ABOUT_WITH_THEIR_RACE_TAGS = [{
+var KC_THE_BEASTS_OF_THE_POOR_SEAS_WITH_THEIR_RACE_TAGS = [{
 	type: "Whale Cohort",
 	raceTag: "Primal:Whale"
 }, {
@@ -19996,14 +19996,6 @@ var KC_ITEM_SLOT_CAP = {
 	amulet: 1,
 	combat: 2
 };
-var KC_ITEM_RACE_ALIAS = {
-	Elf: "Elven",
-	Elves: "Elven",
-	Dwarf: "Dwarven",
-	Dwarves: "Dwarven",
-	Orc: "Orcish",
-	Orcs: "Orcish"
-};
 var KC_RUMOUR_COST_BY_POWER = {
 	Weak: 1,
 	Moderate: 2,
@@ -20018,14 +20010,6 @@ var KC_BASIC_EXPLORE = {
 	mountain: 20,
 	jungle: 15,
 	sea: 25
-};
-var KC_TERRAIN_COLORS = {
-	plain: "#d1a63a",
-	desert: "#c66b3d",
-	forest: "#2d7a2d",
-	jungle: "#1a5e1a",
-	mountain: "#8a7a6a",
-	sea: "#3a7abf"
 };
 var KC_PHASE_NAMES = [
 	"Spring",
@@ -20325,12 +20309,13 @@ function watchForANewerVersion(whenANewerVersionCounts) {
 	});
 }
 // src/engine/rules-on-plain-values/a-games-settings-read-from-its-row.ts
+var isMarkedByItsVersion = (m) => typeof m === "object" && m !== null && "v" in m && !!m.v;
 function gameMetaOf(game) {
-	if (!game || game.meta == null) return null;
+	if (game?.meta == null) return null;
 	try {
 		const m = typeof game.meta === "string" ? JSON.parse(game.meta) : game.meta;
-		return m && typeof m === "object" && m.v ? m : null;
-	} catch (e) {
+		return isMarkedByItsVersion(m) ? m : null;
+	} catch {
 		return null;
 	}
 }
@@ -20496,7 +20481,8 @@ var MINOR_TITLES = [
 		howTheHolderIsFound: {
 			theMeasure: "the companies he leads",
 			ofWhichKind: "any"
-		}
+		},
+		itsHolderCutsHisRealmsCompanyWages: true
 	},
 	{
 		key: "cavalier",
@@ -21105,7 +21091,7 @@ function isAirCarriable(a) {
 	return true;
 }
 function getFlyCapability(armies) {
-	armies = (armies || []).filter((a) => a && !a._phantom);
+	armies = (armies ?? []).filter((a) => a && !a._phantom);
 	if (armies.length === 0) return false;
 	let carriers = 0, carried = 0, sawSelfFlier = false;
 	for (const a of armies) {
@@ -24060,7 +24046,8 @@ function nextHeroName(alignment) {
 	let first = _pickUnusedNamePart(parts.firsts, ALL_HERO_FIRSTS, _usedHeroFirsts);
 	let ep = _pickUnusedNamePart(parts.epithets, ALL_HERO_EPITHETS, _usedHeroEpithets);
 	if (!first) {
-		let n = 2, cand, base = ALL_HERO_FIRSTS[0] ?? "Wanderer";
+		const base = ALL_HERO_FIRSTS[0] ?? "Wanderer";
+		let n = 2, cand;
 		do {
 			cand = `${base} ${_toRoman(n)}`;
 			n++;
@@ -24069,7 +24056,8 @@ function nextHeroName(alignment) {
 		_usedHeroFirsts.add(first);
 	}
 	if (!ep) {
-		let n = 2, cand, base = ALL_HERO_EPITHETS[0] ?? "the Unknown";
+		const base = ALL_HERO_EPITHETS[0] ?? "the Unknown";
+		let n = 2, cand;
 		do {
 			cand = `${base} ${_toRoman(n)}`;
 			n++;
@@ -27613,6 +27601,7 @@ var THE_AUDIENCE_OF_EACH_KIND_OF_A_NEW_TURNS_LINE = {
 	"the heroes' wandering tags are corrected": "its event's",
 	"retired Sage discoveries are removed from the realms": "its event's",
 	"the save the turn loaded differs from this build's schema": "its event's",
+	"a realm is told of the new Terror on its land": "its event's",
 	"a stale grave of a living hero is removed": "its event's"
 };
 // src/engine/turn/the-facts-a-phases-lines-record.ts
@@ -27621,6 +27610,7 @@ var THE_AUDIENCE_OF_EACH_KIND_OF_A_PHASES_LINE = {
 	"a phase begins": "its event's",
 	"Herbal Lore dresses a hero's wounds from the previous season": "its event's",
 	"a march is cancelled while the hero is locked in an unresolved battle": "its event's",
+	"a march ordered only if the battle before it was won is called off": "its event's",
 	"a march is cancelled because the hero has fought a battle this phase": "its event's",
 	"a fallen hero's remaining orders go unanswered": "its event's",
 	"a march is pinned head-on by an enemy column marching into the hero's province": "its event's",
@@ -27658,6 +27648,7 @@ var THE_AUDIENCE_OF_EACH_KIND_OF_A_LINE_AFTER_THE_PHASES = {
 	"a consecration is broken as its province passes from the realm": "its event's",
 	"a courier's parcel finds no one left to receive it": "its event's",
 	"a courier's parcel reaches its hero as the season closes": "its event's",
+	"a courier's parcel reaches a hero who no longer serves its sender": "its event's",
 	"a hero a courier's parcel reaches notes how he carries it": "its event's",
 	"Elven companies that slipped a battle scatter with no land to return to": "its event's",
 	"Elven companies that slipped a battle find their way home": "its event's",
@@ -28461,6 +28452,16 @@ var THE_TIER_OF_EACH_KIND_OF_A_RALLIED_GARRISON_OR_WRAITHS_TOUCH_LINE_A_BATTLE_T
 // src/engine/bots/the-facts-a-bots-concession-line-records.ts
 /** Each kind's audience: its event's (it is filed on its own). */
 var THE_AUDIENCE_OF_EACH_KIND_OF_A_BOTS_CONCESSION_LINE = { "a bot realm with no province concedes the game": "its event's" };
+// src/engine/turn/the-facts-a-conceded-realms-leaving-lines-record.ts
+/** Each kind's audience: its event's (each is filed on its own). */
+var THE_AUDIENCE_OF_EACH_KIND_OF_A_CONCEDED_REALMS_LEAVING_LINE = {
+	"a realm that conceded leaves the world": "its event's",
+	"a realm that conceded is told what became of its own": "its event's",
+	"a captive wanders free as his realm concedes": "its event's",
+	"a captive is freed as his captor's realm concedes": "its event's",
+	"a charmed hero serves his own lord again as his charmer concedes": "its event's",
+	"the souls an Undead realm held bound are freed as it concedes": "its event's"
+};
 // src/engine/turn/the-facts-the-spy-stealth-line-records.ts
 /** Each kind's audience: its event's (it is filed on its own). */
 var THE_AUDIENCE_OF_EACH_KIND_OF_THE_SPY_STEALTH_LINE = { "a hero moves unseen this turn": "its event's" };
@@ -28512,6 +28513,7 @@ var THE_AUDIENCE_OF_EACH_KIND = {
 	...THE_AUDIENCE_OF_EACH_KIND_OF_A_PLAGUE_OR_BLESS_WARD_LINE,
 	...THE_AUDIENCE_OF_EACH_KIND_OF_A_RALLIED_GARRISON_OR_WRAITHS_TOUCH_LINE,
 	...THE_AUDIENCE_OF_EACH_KIND_OF_A_BOTS_CONCESSION_LINE,
+	...THE_AUDIENCE_OF_EACH_KIND_OF_A_CONCEDED_REALMS_LEAVING_LINE,
 	...THE_AUDIENCE_OF_EACH_KIND_OF_THE_SPY_STEALTH_LINE
 };
 /** Whether a kind's audience is one realm's alone. */
@@ -28605,9 +28607,14 @@ function emit(turnContext, event) {
 function thePhaseADeathOrACaptureIsRecordedIn(turnContext) {
 	return turnContext._logCtx.phase ?? turnContext._currentPhase ?? (turnContext._afterPhases ? 99 : null);
 }
-/** Files a fact for the turn's statistics, in the turn's order: the one way a record reaches them. */
-function recordForTheStatistics(turnContext, fact) {
-	turnContext._tel.factsInTheTurnsOrder.push(fact);
+/** Files a fact for the turn's statistics, in the turn's order: the one way a record reaches them. `theFact` makes it,
+*  reading only (no dice, nothing written): a fault in it loses that record alone, and is logged. */
+function recordForTheStatistics(turnContext, theFact) {
+	try {
+		turnContext._tel.factsInTheTurnsOrder.push(theFact());
+	} catch (e) {
+		console.warn("statistics: a record was lost:", e);
+	}
 }
 /** Adds a line to the fight: the fact its words are written from. */
 function narrate(narrative, line) {
@@ -29028,16 +29035,14 @@ var TITLE_CREATURE_ARMIES = new Set(KC_UNIT_CLASS.creature);
 var TITLE_MONSTER_ARMIES = new Set(KC_UNIT_CLASS.monster);
 function noteEspionage(G, c, provId, kind) {
 	if (!G || !c || provId == null) return;
-	try {
-		(G._espionageLedger ??= []).push({
-			byPi: c.player ?? null,
-			charId: c.id,
-			charName: c.name,
-			isKing: !!c.isKing,
-			provId,
-			kind
-		});
-	} catch (_e) {}
+	(G._espionageLedger ??= []).push({
+		byPi: c.player ?? null,
+		charId: c.id,
+		charName: c.name,
+		isKing: !!c.isKing,
+		provId,
+		kind
+	});
 }
 function creditMapped(c, before, after) {
 	const d = (Number(after) || 0) - (Number(before) || 0);
@@ -30446,7 +30451,8 @@ function aSkillAtThisLevelIsPractisedNoFurther(theLevelHeHolds) {
 function theBaseChanceAPracticeAloneRaisesASkill(theLevelHeHolds) {
 	return Number(THE_PERCENT_CHANCE_A_PRACTICE_ALONE_RAISES_A_SKILL_FROM_EACH_LEVEL[Math.min(theLevelHeHolds, 4)]) / 100;
 }
-/** Perseverance: each practice he failed this turn multiplies his next practice's chance by 1.2. */
+/** Perseverance: each practice of a skill he failed this turn multiplies his next practice of that same skill by 1.2
+*  (R-572). */
 function thePerseveranceOfAHeroWhoFailedPracticesThisTurn(thePracticesHeFailedThisTurn) {
 	return Math.pow(1.2, thePracticesHeFailedThisTurn);
 }
@@ -30458,7 +30464,7 @@ function theShareAQuickLearnerPractisesAt(isHeAHumanOfAHumanRealm) {
 	return isHeAHumanOfAHumanRealm ? RACE_GIFTS["quick-learners"].theLearning : 1;
 }
 /** The chance (0 to 1) a hero practising alone raises his skill: the base by the level he holds, plus what his realm's
-*  discoveries add, times his perseverance and his quick learners' share. Peers and a mentor work on top of it. */
+*  discoveries add, times his perseverance (his failures at this skill this turn) and his quick learners' share. Peers and a mentor work on top of it. */
 function theChanceAHeroPractisingAloneRaisesHisSkill(theLevelHeHolds, whatHisRealmsDiscoveriesAdd, thePracticesHeFailedThisTurn, isHeAHumanOfAHumanRealm) {
 	return (theBaseChanceAPracticeAloneRaisesASkill(theLevelHeHolds) + whatHisRealmsDiscoveriesAdd) * thePerseveranceOfAHeroWhoFailedPracticesThisTurn(thePracticesHeFailedThisTurn) * theShareAQuickLearnerPractisesAt(isHeAHumanOfAHumanRealm);
 }
@@ -31841,29 +31847,26 @@ var ITEM_SLOT_OF = {
 	"Legionnaire's Mark": "amulet"
 };
 var _ITEM_ALT_BASE = {};
-Object.entries(_ITEM_NAME_ALTS).forEach(([base, alts]) => alts.forEach((a) => {
-	_ITEM_ALT_BASE[a] = base;
-}));
+Object.entries(_ITEM_NAME_ALTS).forEach(([base, alts]) => {
+	alts.forEach((a) => {
+		_ITEM_ALT_BASE[a] = base;
+	});
+});
 /** The shields' base names, which content lists. */
 var _SHIELD_BASES = new Set(THE_SHIELDS_KNOWN_BY_THEIR_BASE_NAMES);
 function itemSlot(it) {
 	if (!it) return null;
-	if (_SHIELD_BASES.has(_ITEM_ALT_BASE[it.name] || it.name)) return "shield";
-	if (it.effect && it.effect.stat === THE_STAT_OF_A_COMBAT_ITEM) return "combat";
-	if (it.effect && it.effect.stat === THE_STAT_OF_THE_MITHRIL_SUIT) return "armour";
-	if (it.slot !== void 0) return it.slot || null;
+	if (_SHIELD_BASES.has(_ITEM_ALT_BASE[it.name] ?? it.name)) return "shield";
+	if (it.effect?.stat === THE_STAT_OF_A_COMBAT_ITEM) return "combat";
+	if (it.effect?.stat === THE_STAT_OF_THE_MITHRIL_SUIT) return "armour";
+	if (it.slot !== void 0) return (it.slot ?? "") || null;
 	const altBase = _ITEM_ALT_BASE[it.name];
-	return ITEM_SLOT_OF[it.name] || (altBase === void 0 ? void 0 : ITEM_SLOT_OF[altBase]) || null;
-}
-var _ITEM_RACE_ALIAS = { ...KC_ITEM_RACE_ALIAS };
-function itemRaceOf(it) {
-	const r = it && it.race;
-	return r ? _ITEM_RACE_ALIAS[r] || r : r;
+	return ITEM_SLOT_OF[it.name] ?? (altBase === void 0 ? void 0 : ITEM_SLOT_OF[altBase]) ?? null;
 }
 function itemUsableBy(it, c) {
 	if (!it) return false;
-	if (it.race && (!c || c.race !== itemRaceOf(it))) return false;
-	if (it.alignment && (!c || c.alignment !== it.alignment)) return false;
+	if (it.race && c?.race !== it.race) return false;
+	if (it.alignment && c?.alignment !== it.alignment) return false;
 	return true;
 }
 // src/engine/rules-on-plain-values/the-effects-a-held-item-carries.ts
@@ -32176,12 +32179,12 @@ var A_LAND_UNIT_AT_SEA_LED = { "land-units-at-full-strength-at-sea": () => true 
 // src/engine/rules-on-plain-values/unit-types-and-base-strength.ts
 var UNIT_TYPE_WORD_OF = KC_UNIT_TYPE;
 function unitTypeOf(armyType) {
-	return typeof KC_UNIT_TYPE !== "undefined" && UNIT_TYPE_WORD_OF[armyType] || "infantry";
+	return UNIT_TYPE_WORD_OF[armyType] ?? "infantry";
 }
 var UNIT_BASE_STR = { ...KC_UNIT_BASE_STR };
 var UNIT_Q_MULT = { ...KC_UNIT_Q_MULT };
 function unitBaseStrength(army) {
-	return (UNIT_BASE_STR[army.type] || KC_THE_STRENGTH_OF_A_UNIT_THE_TABLES_DONT_HOLD.theBaseStrength) * (UNIT_Q_MULT[army.quality || "Average"] || KC_THE_STRENGTH_OF_A_UNIT_THE_TABLES_DONT_HOLD.theQualitysFactor);
+	return ((UNIT_BASE_STR[army.type] ?? 0) || KC_THE_STRENGTH_OF_A_UNIT_THE_TABLES_DONT_HOLD.theBaseStrength) * ((UNIT_Q_MULT[(army.quality ?? "") || "Average"] ?? 0) || KC_THE_STRENGTH_OF_A_UNIT_THE_TABLES_DONT_HOLD.theQualitysFactor);
 }
 // src/engine/rules-on-plain-values/the-strength-a-unit-has-after-the-steps-of-its-commanders-items.ts
 /** Each quality's next tier up (Elite's is its own), read by any quality's name. */
@@ -34640,15 +34643,12 @@ function whetherTheRealmHasConceded(realm) {
 	return !!realm?.conceded;
 }
 /** Whether a declaration (war, or a Treat) may stand, as far as a realm being out of the game decides it. A
-*  realm that is extinguished (its king fallen, no land) is closed to every declaration, and makes none. A realm that
-*  has conceded declares nothing; war may still be declared on it, to take its land, and nothing else: no Treat. The
-*  turn asks it of every declaration it reads (at the turn's end, and for a war without warning); the order form's
-*  Diplomacy card asks it for the controls it offers. */
+*  realm that is extinguished (its king fallen, no land) is closed to every declaration, and makes none; so is a realm
+*  that has conceded (R-576: it leaves the world, and its land is nobody's to declare war for). The turn asks it of
+*  every declaration it reads (at the turn's end, and for a war without warning). The order form's Diplomacy card offers
+*  no control on such a realm. */
 function mayADeclarationStandThoughARealmIsOut(theDeclaration) {
-	if (theDeclaration.itsSenderIsExtinguished || theDeclaration.theRealmItNamesIsExtinguished) return false;
-	if (theDeclaration.itsSenderHasConceded) return false;
-	if (theDeclaration.theRealmItNamesHasConceded) return theDeclaration.itIsOfWar;
-	return true;
+	return !(theDeclaration.itsSenderIsExtinguished || theDeclaration.theRealmItNamesIsExtinguished || theDeclaration.itsSenderHasConceded || theDeclaration.theRealmItNamesHasConceded);
 }
 // src/engine/bots/the-weights-of-the-bots-first-version-what-a-unit-of-each-kind-of-result-is-worth.ts
 /** What the bots' first version makes of each kind of result, by the kind. */
@@ -34766,7 +34766,8 @@ var THE_WEIGHTS_OF_THE_BOTS_FIRST_VERSION = {
 		theFightingSkillAHeroHasToAskOfPowerfulLairsEarly: 6,
 		theFightingSkillAHeroHasToAskOfLegendaryLairsEarly: 8,
 		theRiseInHisRatingAfterWhichAHeroAsksALairsRumourAgain: 3,
-		theGoldSetAsideForEachSlayersRumours: 4
+		theGoldSetAsideForEachSlayersRumours: 4,
+		thePhasesToSpareFromWhichAHeroWhoLeadsCompaniesHuntsWhereHeStands: 2
 	},
 	/** What it weighs: the comment on `TheWeightsOfARealmsTuningSchema`. */
 	tuning: {
@@ -34781,7 +34782,8 @@ var THE_WEIGHTS_OF_THE_BOTS_FIRST_VERSION = {
 		theFactorTheBotsStrengthTakesTheAssaultMarginBy: .9,
 		theBiasTowardsARivalsProvinceOverNeutralLandInATargetsScore: 12,
 		theShareOfTheIncomeTheWagesMayTakeInPeace: .97,
-		theFightsAHostChainsInATurnBeforeItTakesOnlyUnguardedGround: 3
+		theFightsAHostChainsInATurnBeforeItTakesOnlyUnguardedGround: 3,
+		theTimesAMarchsLastStepIsOrderedAgainBehindAFightThatMayRunOn: 1
 	},
 	/** What it weighs: the comment on `TheWeightsOfADuelSchema`. */
 	duel: {
@@ -35025,6 +35027,7 @@ var THE_WEIGHTS_OF_THE_BOTS_FIRST_VERSION = {
 	/** What it weighs: the comment on `TheWeightsOfASeaStrikeAndAnAirStrikeSchema`. */
 	missionsStrikes: {
 		whatEachStepOfSailingTakesOffAnUnownedSeaAsAFleetsTarget: 2,
+		theMostOpenSeasAFleetSailsOnToClaimBeyondTheSeaItMadeFor: 4,
 		theWorthOfOpenWaterAsAFleetsTarget: 40,
 		theWorthOfPoorWatersAsAFleetsTarget: 15,
 		theWorthOfAnOwnedCoastWithAGeneralWhoseFootSoldiersAFleetMayLift: 20,
@@ -35061,7 +35064,17 @@ var THE_WEIGHTS_OF_THE_BOTS_FIRST_VERSION = {
 	/** What it weighs: the comment on `TheWeightsOfEachAlignmentsOwnOrdersSchema`. */
 	creedOrders: {
 		theMostTaxOfLandAnUndeadRealmBlights: 5,
-		theProvincesAwayANecromancerGoesToTheDead: 2,
+		theProvincesAwayANecromancerGoesToTheDead: 3,
+		theNecromancyAnUndeadRealmsHeroesPractiseTo: 3,
+		theCompaniesAnUndeadKingBindsForThoughMoreMayRise: 3,
+		theCompaniesAnUndeadKingLeadsFromWhichASecondHostIsRaised: 4,
+		theCompaniesAnUndeadRealmsSecondHostGathersAtABarrow: 4,
+		theProvincesAwayALoneHeroGoesToBlightLand: 3,
+		theBlightsAnUndeadRealmKeepsGoldBackFor: 2,
+		theWorthOfABarrowToAnUndeadHost: 160,
+		theWorthOfLandOnTheWayToABarrow: 80,
+		whatEachProvinceToABarrowTakesOffThatWorth: 20,
+		theWorthOfItsOwnUnexploredLandToAnUndeadRealmsScout: 14,
 		theProvincesAwayAHostGoesToRecruitOnHolyGround: 2,
 		theProvincesAwayALoneHeroGoesToGarrisonEmptyLand: 2,
 		theGoldFromWhichAGoodRealmGarrisonsTheWildsLand: 20,
@@ -35108,7 +35121,7 @@ var THE_WEIGHTS_OF_THE_BOTS_FIRST_VERSION = {
 		theHeroesBesideTheKingFromWhichAHeroGeneralIsWantedBesideAKingWhoLeads: 3,
 		theGeneralsWantedWhenAHeroGeneralIsWantedBesideAKingWhoLeads: 2,
 		theReachCountedForARealmWithNoGeneralToRankFirst: 3,
-		theHeroesAtCourtFromWhichAnAdmiralIsWanted: 4,
+		theHeroesAtCourtFromWhichAnAdmiralIsWanted: 3,
 		theHeroesAtCourtFromWhichARealmWithNoLandFrontierLeftWantsAnAdmiral: 2,
 		whatEachLevelOfNavalIsWorthWhenAnAdmiralIsPicked: 3,
 		theHeroesAtCourtFromWhichAFlyingGeneralIsWanted: 5,
@@ -35158,7 +35171,6 @@ var THE_WEIGHTS_OF_THE_BOTS_FIRST_VERSION = {
 		theWorthOfAMonarchsBodyAmongTheFallenToRaise: 100,
 		theStrengthAUnitOfNoWrittenStrengthIsRankedBy: 4,
 		theHopsWithinWhichAProvinceOfKinLetsAGeneralPassOverAGrudgeRaceMuster: 2,
-		theSpeedAUnitOfNoWrittenSpeedIsTakenToHave: 3,
 		theLeastSpeedFromWhichAUnitCountsAsMobile: 2
 	},
 	/** What it weighs: the comment on `TheWeightsOfStrategyPracticeSchema`. */
@@ -36069,7 +36081,6 @@ function makeTheDbFromItsClient(client) {
 		thePlayersGames: {
 			theTurnAndStateOfTheseGames: (games) => client.from("games").select("id,turn,status").in("id", games),
 			theseGamesForTheirCards: (games) => client.from("games").select("id,name,gm_user_id,status,turn,max_players,created_at,meta").in("id", games),
-			theseGamesEveryColumn: (games) => client.from("games").select("id,name,status,turn,game_state").in("id", games),
 			theGamesInSetup: () => client.from("games").select("id,name,gm_user_id,game_state,max_players").eq("status", "setup"),
 			thisGamesWorldAndState: (game) => client.from("games").select("game_state,status").eq("id", game).single(),
 			thisGameForItsReport: (game) => client.from("games").select("id,name,gm_user_id,status,turn,max_players,block_eliminated_msgs").eq("id", game).single(),
@@ -36135,6 +36146,14 @@ function makeTheDbFromItsClient(client) {
 				orders: null,
 				orders_submitted: false
 			}).eq("game_id", game),
+			saveThisTurnAndKeepIt: (game, turn, save, kept) => client.rpc("save_turn", {
+				p_game: game,
+				p_turn: turn,
+				p_new_state: save.game_state,
+				p_meta: save.meta ?? null,
+				p_status: save.status,
+				p_kept: { ...kept }
+			}),
 			saveThisGameWhileOnThisTurnAndAnswerItsId: (game, turn, change) => client.from("games").update(change).eq("id", game).eq("turn", turn).select("id").maybeSingle(),
 			giveThisRealmItsTurnReport: (realm, report) => client.from("game_players").update({ turn_report: report }).eq("id", realm),
 			writeThisLog: (log) => client.from("turn_logs").insert(log),
@@ -36179,7 +36198,6 @@ function makeThePagesDatabase(url, key, options) {
 // src/ui/gm/config.ts
 if (typeof KC_CONFIG === "undefined") throw new Error("kc-config.js did not load: reload the page.");
 var thePagesDb = makeThePagesDatabase(KC_CONFIG.supabaseUrl, KC_CONFIG.supabaseKey).db;
-KC_SEASONS.slice();
 globalThis.currentUser = null;
 globalThis.currentGame = null;
 globalThis.currentGamePlayers = [];
@@ -38154,7 +38172,7 @@ function battleGrid(rows, width, terrain, opts) {
 	const arcs = R.filter((x) => x.role === "arc").sort(byS);
 	const front = fighters.slice(0, W), spare = fighters.slice(W);
 	const back = arcs.slice(0, front.length);
-	let arcLeft = arcs.slice(front.length);
+	const arcLeft = arcs.slice(front.length);
 	while (front.length < W && arcLeft.length) {
 		const next = arcLeft.shift();
 		if (!next) break;
@@ -38893,18 +38911,18 @@ function ladderLines(role, name, rows, width, flank, forceMods, final, opt) {
 	const nUnits = rows.length, r0 = (v) => Math.round(v);
 	let base = 0, unitSum = 0, cmdSum = 0, preSum = 0, postSum = 0;
 	rows.forEach((r) => {
-		const a = r.a || {};
-		base += (UNIT_BASE_STR[a.type] || KC_THE_STRENGTH_OF_A_UNIT_THE_TABLES_DONT_HOLD.theBaseStrength) * (UNIT_Q_MULT[a.quality || "Average"] || KC_THE_STRENGTH_OF_A_UNIT_THE_TABLES_DONT_HOLD.theQualitysFactor);
-		unitSum += r._u != null ? r._u : r.base;
-		cmdSum += r._cmdS != null ? r._cmdS : r.base;
-		preSum += r._fPre != null ? r._fPre : r.base;
-		postSum += r._fPost != null ? r._fPost : r.base;
+		const { a } = r;
+		base += ((UNIT_BASE_STR[a.type] ?? 0) || KC_THE_STRENGTH_OF_A_UNIT_THE_TABLES_DONT_HOLD.theBaseStrength) * ((UNIT_Q_MULT[a.quality || "Average"] ?? 0) || KC_THE_STRENGTH_OF_A_UNIT_THE_TABLES_DONT_HOLD.theQualitysFactor);
+		unitSum += r._u ?? r.base;
+		cmdSum += r._cmdS ?? r.base;
+		preSum += r._fPre ?? r.base;
+		postSum += r._fPost ?? r.base;
 	});
 	const lineTot = isFinite(opt.grid.total) ? opt.grid.total : battleLineTotal(rows, width, flank);
 	const tact = opt.tact && opt.tact.mult > 1 ? opt.tact : null;
-	const anyCommand = rows.some((r) => (r._cmd || []).length > 0);
-	const fm = (forceMods || []).filter((x) => x && Math.abs(x.m - 1) > 1e-9);
-	const hit = rows.filter((r) => (r._dmg || 0) > 1e-9);
+	const anyCommand = rows.some((r) => (r._cmd ?? []).length > 0);
+	const fm = (forceMods ?? []).filter((x) => Math.abs(x.m - 1) > 1e-9);
+	const hit = rows.filter((r) => (r._dmg ?? 0) > 1e-9);
 	const L = [{
 		kind: "a side's strength ladder begins",
 		side: role,
@@ -41044,7 +41062,7 @@ function theSkillAWandererOfTheAlignmentIsSureOf(theAlignment) {
 var theWanderingHeroesDeckOfAlignments = () => THE_LADDER_OF_THE_ALIGNMENTS.theRungs.flatMap((rung) => Array(rung.theWanderersCardsInTheDeck.value).fill(rung.alignment));
 /** The alignments only one realm a game may hold, in their rows' order (Divine, then Undead). */
 var theAlignmentsOnlyOneRealmAGameMayHold = () => ["one-divine-realm-a-game", "one-undead-realm-a-game"].map((slug) => ALIGNMENT_ABILITIES[slug].alignment);
-({ ...KC_TERRAIN_COLORS });
+// src/engine/world/tables.ts
 var RACES_P = KC_HUMANOID_RACES.slice();
 var HUMANOID_RACES_GEN = new Set(RACES_P);
 var LAND_TERRAINS_GEN = [
@@ -41058,7 +41076,7 @@ var SIGNATURE_TERRAIN_P = THE_HEARTLAND_OF_EACH_HUMANOID_RACE;
 var SIGNATURE_WEIGHT_P = THE_PROVINCE_POOLS_AND_THEIR_CHANCES.theWeightOfARacesHeartland;
 /** The fleet a home (or a re-raced neighbour) of a race offers, by any race's name: the first of content's fleets its
 *  race builds on a coast (THE_FLEETS_A_HUMANOID_RACE_BUILDS_ON_A_COAST), and none for a race content doesn't list.
-*  Asked by a running game's home rosters (backfillHomeRosters), a Naval king's home (S9) and the neutral races
+*  Asked by a running game's home rosters (giveACoastalHomeItsMissingFleet), a Naval king's home (S9) and the neutral races
 *  rebalanced (S11); it draws no die. */
 var theFleetAHomeOfItsRaceOffers = (theRace) => {
 	return THE_FLEETS_A_HUMANOID_RACE_BUILDS_ON_A_COAST[theRace]?.[0];
@@ -41111,7 +41129,7 @@ function theLandTypesAHomeOffers(race, rnd = kcRng) {
 	const isAGarrison = (t) => t.toLowerCase().includes("garrison");
 	return [...shuffleP(whole.filter((t) => !isAGarrison(t) && !GEN_FLYER_TYPES.has(t)), rnd).slice(0, THE_HOMES.theLandUnitTypesAHomeOffers), ...whole.filter(isAGarrison)];
 }
-function backfillHomeRosters(gs) {
+function giveACoastalHomeItsMissingFleet(gs) {
 	(gs?.players ?? []).forEach((pl, pi) => {
 		if (!pl) return;
 		const hid = homeProvinceIdFor(gs, pi);
@@ -41248,7 +41266,7 @@ function alignDistP(a, b) {
 	return Math.abs(i - j);
 }
 function heroSkillTotal(ch) {
-	return Object.values(ch && ch.skills || {}).reduce((s, v) => s + (v || 0), 0);
+	return Object.values(ch?.skills ?? {}).reduce((s, v) => s + (v ?? 0), 0);
 }
 function heroSkillWage(ch) {
 	const { theSkillPointsForEachGold, theGoldTheSkillPremiumTakesOff } = KC_A_HEROS_WAGE_IN_SERVICE;
@@ -41338,7 +41356,7 @@ var THE_BANDS_A_HEROS_FAME_IS_TOLD_IN = [
 	THE_LOWEST_BAND_A_HEROS_FAME_IS_TOLD_IN
 ];
 function theBandAHerosFameIsToldIn(level) {
-	const l = level || 0;
+	const l = level ?? 0;
 	return THE_BANDS_A_HEROS_FAME_IS_TOLD_IN.find((band) => l >= band.theLeastLevel) ?? THE_LOWEST_BAND_A_HEROS_FAME_IS_TOLD_IN;
 }
 function skillFameLabelM(level) {
@@ -41350,7 +41368,7 @@ function theLevelTheBotsReadAHerosFameAs(level) {
 	return theBandAHerosFameIsToldIn(level).theLevelTheBotsReadItAs;
 }
 function topSkillOf(char) {
-	const skills = Object.entries(char && char.skills || {}).filter(([, v]) => v > 0);
+	const skills = Object.entries(char?.skills ?? {}).filter(([, v]) => v > 0);
 	if (!skills.length) return null;
 	const maxLevel = Math.max(...skills.map(([, v]) => v));
 	const tied = skills.filter(([, v]) => v === maxLevel);
@@ -41734,7 +41752,7 @@ function theMistKeepsADefendOut(gs, host, provId) {
 }
 // src/engine/sight/heroes-in-sight-features-discovered-and-army-size-bands.ts
 function nearSpiedProvIds(gs, spiedIds) {
-	const out = /* @__PURE__ */ new Set(), W = gs.world, P = W.provinces || [];
+	const out = /* @__PURE__ */ new Set(), W = gs.world, P = asItsGuardReadsIt(W.provinces) ?? [];
 	spiedIds.forEach((id) => {
 		const p = P[id];
 		if (!p) return;
@@ -41785,11 +41803,11 @@ function theHiddenPathsHideHim(gs, c) {
 	return hisRealm?._hiddenPathsThisTurn === true && hisRealm.alignment === THE_ALIGNMENT_ORDERS["hidden-paths"].alignment && (theGround === "forest" || theGround === "jungle");
 }
 var THE_RULES_THAT_HIDE_A_HERO_FROM_THE_WATCH_FIRES = [(gs, _viewerPi, c) => theHiddenPathsHideHim(gs, c), (gs, viewerPi, c) => theMistHidesHimFrom(gs, viewerPi, c.player, c.location)];
-/** Whether realm `viewerPi`'s watch-fires show hero `c` (R-274): he serves a realm at war with it, leads
-*  companies, and stands in a province they reach (the context's `withinTheWatchFires`), and no rule hides him from
-*  them. Invisibility hides none who leads companies (R-158). */
+/** Whether realm `viewerPi`'s watch-fires show hero `c` (R-274, R-575): he serves another realm, at war with it or not,
+*  or is a local chieftain (never a wanderer), leads companies, and stands in a province they reach (the context's
+*  `withinTheWatchFires`), and no rule hides him from them. Invisibility hides none who leads companies (R-158). */
 function theWatchFiresShowHim(gs, viewerPi, c, ctx) {
-	return !!ctx.withinTheWatchFires?.has(c.location) && c.player != null && relOfReport(gs, viewerPi, c.player) === THE_STATES_TWO_REALMS_STAND_IN.atWar && (asItsGuardReadsIt(c.armies) ?? []).length > 0 && !THE_RULES_THAT_HIDE_A_HERO_FROM_THE_WATCH_FIRES.some((rule) => rule(gs, viewerPi, c));
+	return !!ctx.withinTheWatchFires?.has(c.location) && c.player !== viewerPi && (c.player != null || c._isNeutralGuard === true) && (asItsGuardReadsIt(c.armies) ?? []).length > 0 && !THE_RULES_THAT_HIDE_A_HERO_FROM_THE_WATCH_FIRES.some((rule) => rule(gs, viewerPi, c));
 }
 function theBandOfAnArmysSize(n) {
 	const band = THE_MOST_UNITS_EACH_BAND_OF_AN_ARMYS_SIZE_NAMES;
@@ -41815,16 +41833,16 @@ function theSightOfItsAllyShowsHim(gs, viewerPi, c, ctx) {
 	return (ctx.theAlliesSight ?? []).some((s) => s.theRealmsItShows.includes(hisRealm) && theHeroItsOwnSightShows(gs, s.ally, c, s.sight));
 }
 function theHeroItsOwnSightShows(gs, viewerPi, c, ctx) {
-	if (!c || !c.alive) return false;
+	if (!c?.alive) return false;
 	if (c.player === viewerPi) return true;
 	const p = gs.world.provinces[c.location];
 	if (!p) return false;
 	{
-		const _vp = gs.players && gs.players[viewerPi];
-		if (_vp && _vp._clairCharThisTurn != null && _vp._clairCharThisTurn === c.id) return true;
+		const _vp = asItsGuardReadsIt(gs.players)?.[viewerPi];
+		if (_vp?._clairCharThisTurn != null && _vp._clairCharThisTurn === c.id) return true;
 	}
 	if (theMistHidesHimFrom(gs, viewerPi, c.player, p.id)) return false;
-	const coLoc = ctx.ownCharLocs.has(p.id) || !!(ctx.nearSpied && ctx.nearSpied.has(p.id)), ownHere = ctx.ownedProvIds.has(p.id), spied = ctx.spiedThisTurn.has(p.id);
+	const coLoc = ctx.ownCharLocs.has(p.id) || !!ctx.nearSpied?.has(p.id), ownHere = ctx.ownedProvIds.has(p.id), spied = ctx.spiedThisTurn.has(p.id);
 	const leadingArmiesBesideItsLand = !!ctx.nextToOwned?.has(p.id) && (c.player != null || c._isNeutralGuard === true) && (asItsGuardReadsIt(c.armies) ?? []).length > 0 && !theHiddenPathsHideHim(gs, c);
 	const seenByItsWatchFires = theWatchFiresShowHim(gs, viewerPi, c, ctx);
 	if (!coLoc && !ownHere && !spied && !leadingArmiesBesideItsLand && !seenByItsWatchFires) return false;
@@ -41833,7 +41851,7 @@ function theHeroItsOwnSightShows(gs, viewerPi, c, ctx) {
 	if (coLoc && c.player != null) return true;
 	if (leadingArmiesBesideItsLand || seenByItsWatchFires) return true;
 	if (c.player != null && relOfReport(gs, viewerPi, c.player) === THE_STATES_TWO_REALMS_STAND_IN.atWar && ownHere && !coLoc) {
-		if ((c.armies || []).length > 0) return true;
+		if ((asItsGuardReadsIt(c.armies) ?? []).length > 0) return true;
 		return spotEnemyInOwnedProvince(gs, viewerPi, p, c, ctx.theTurnTheSpottingRollIsFor);
 	}
 	if (c.player == null || !ownHere) {
@@ -41848,10 +41866,10 @@ function encounterUntargetableReason(c) {
 }
 function featDiscovered(f, pi) {
 	if (!f) return false;
-	if (pi == null) return !!f.discovered;
+	if (pi == null) return f.discovered;
 	if (f._legacyAll) return true;
 	if (Array.isArray(f.discoveredBy)) return f.discoveredBy.includes(pi);
-	return !!f.discovered;
+	return f.discovered;
 }
 function discoverFeat(f, pi) {
 	if (!f) return false;
@@ -41923,8 +41941,9 @@ function theProvincesARealmsOwnWatchFiresReach(state, realm) {
 	return theRealm && doesARealmOfTheAlignmentReadThePart("the-watch-fires", theRealm.alignment) ? theProvincesTheWatchFiresReach(state, new Set(theRealm.provinces), new Set(Object.keys(theRealm._provMemory ?? {}).map(Number))) : /* @__PURE__ */ new Set();
 }
 /** The sight of each ally whose sight realm `realm` shares (R-276), each by its own sources, as the ally's own view
-*  reads them: its land, where its heroes stand, the provinces it spied this turn, and its watch-fires. The provinces
-*  its ancestors watch (R-384) count as ones its heroes stand in where `theAncestorsWatchCounts`. */
+*  reads them: its land, where its heroes stand (not one held captive: he is not his realm's eyes), the provinces it
+*  spied this turn, and its watch-fires. The provinces its ancestors watch (R-384) count as ones its heroes stand in
+*  where `theAncestorsWatchCounts`. */
 function theSightEachAllyShares(state, realm, theAncestorsWatchCounts) {
 	return theAlliesWhoseSightARealmShares(state, realm).map(({ ally, theRealmsItShows }) => {
 		const theAlly = state.players[ally];
@@ -41932,7 +41951,7 @@ function theSightEachAllyShares(state, realm, theAncestorsWatchCounts) {
 			ally,
 			sources: {
 				owned: new Set(theAlly?.provinces ?? []),
-				heroesThere: /* @__PURE__ */ new Set([...state.characters.filter((c) => c.alive && c.player === ally).map((c) => c.location), ...theAncestorsWatchCounts ? theProvincesTheAncestorsWatch(state, ally) : []]),
+				heroesThere: /* @__PURE__ */ new Set([...state.characters.filter((c) => c.alive && c.player === ally && !isAHeroHeldCaptive(c)).map((c) => c.location), ...theAncestorsWatchCounts ? theProvincesTheAncestorsWatch(state, ally) : []]),
 				spied: new Set(theAlly?._spiedProvincesThisTurn ?? [])
 			},
 			withinTheWatchFires: theProvincesARealmsOwnWatchFiresReach(state, ally),
@@ -42278,7 +42297,7 @@ var THE_BOTS_VALUATION_OF_EACH_ALIGNMENT_ABILITY = {
 	},
 	embargo: {
 		how: "chosen by a pass of the plan",
-		thePass: `${THE_SIGNATURE_ORDER}: the king, when he can spare its price, lays an Embargo on a realm at war with his that his crown has met and no Embargo holds, one that fields Creature or Monster companies first, while no rival's host that may strike is within two provinces of his land (theEmbargoABotsKingLays, isItsLandSafe, B-50l)`
+		thePass: `${THE_SIGNATURE_ORDER}: the king, when he can spare its price, lays an Embargo on a realm at war with his that his crown has met and no Embargo holds, one that fields Creature or Monster companies first, while no rival's host that may strike is within two provinces of his land (theEmbargoABotsKingLays, isItsLandSafe, B-50l); in the phase after his Broker's order when he gives both (theEmbargoABotsKingLaysAfterHisBroker)`
 	},
 	"trade-pact": {
 		how: "chosen by a pass of the plan",
@@ -42315,11 +42334,11 @@ var THE_BOTS_VALUATION_OF_EACH_ALIGNMENT_ABILITY = {
 	},
 	"bind-the-bones": {
 		how: "chosen by a pass of the plan",
-		thePass: `${THE_SIGNATURE_ORDER}: the king binds the bones once a turn when he can pay for every skeletal company with him that may rise and still meet the wages (R-329)`
+		thePass: `${THE_SIGNATURE_ORDER}: the king binds the bones once a turn when he can pay for three skeletal companies with him that may rise, or for all where fewer may, and still meet the wages (R-329, R-568)`
 	},
 	"blight-the-land": {
 		how: "chosen by a pass of the plan",
-		thePass: `${THE_SIGNATURE_ORDER}: a hero blights the garrisoned humanoid province of his realm he stands in, not a capital, taxed 5 or less, when the treasury pays the price beyond the wages (R-338, R-415), after every company raised there this turn (theBlightsComeAfterTheCompaniesRaisedThere)`
+		thePass: `${THE_SIGNATURE_ORDER}: a hero blights the garrisoned humanoid province of his realm he stands in, not a capital, taxed 5 or less, when the treasury pays the price beyond the wages (R-338, R-415), after every company raised there this turn (theBlightsComeAfterTheCompaniesRaisedThere); its lone heroes go to such land to do so (itsLoneHeroesBlightItsPoorLand, R-569)`
 	},
 	"hidden-paths": {
 		how: "chosen by a pass of the plan",
@@ -43939,14 +43958,14 @@ function armyUnitName(type) {
 			const base = pool[Math.floor(kcRng() * pool.length)];
 			let composed = null;
 			for (const e of _NAME_EPITHETS) {
-				const cand = `${base}, ${e}`;
+				const cand = `${String(base)}, ${e}`;
 				if (!_usedArmyUnitNames.has(cand)) {
 					composed = cand;
 					break;
 				}
 			}
 			if (!composed) for (const t of _NAME_TAILS) {
-				const cand = `${base} ${t}`;
+				const cand = `${String(base)} ${t}`;
 				if (!_usedArmyUnitNames.has(cand)) {
 					composed = cand;
 					break;
@@ -43954,7 +43973,7 @@ function armyUnitName(type) {
 			}
 			if (!composed) for (const e of _NAME_EPITHETS) {
 				for (const t of _NAME_TAILS) {
-					const cand = `${base}, ${e} ${t}`;
+					const cand = `${String(base)}, ${e} ${t}`;
 					if (!_usedArmyUnitNames.has(cand)) {
 						composed = cand;
 						break;
@@ -43962,7 +43981,7 @@ function armyUnitName(type) {
 				}
 				if (composed) break;
 			}
-			name = composed || `${base} of the ${Math.floor(kcRng() * 9e3 + 1e3)}th Muster`;
+			name = composed ?? `${String(base)} of the ${String(Math.floor(kcRng() * 9e3 + 1e3))}th Muster`;
 			break;
 		}
 	} while (_usedArmyUnitNames.has(name));
@@ -43971,20 +43990,20 @@ function armyUnitName(type) {
 }
 function seedUsedArmyNames(gameState) {
 	_usedArmyUnitNames.clear();
-	(gameState.characters || []).forEach((c) => {
-		(c.armies || []).forEach((a) => {
+	(asItsGuardReadsIt(gameState.characters) ?? []).forEach((c) => {
+		(asItsGuardReadsIt(c.armies) ?? []).forEach((a) => {
 			if (a.unitName) _usedArmyUnitNames.add(a.unitName.replace(/ \(Skeletal\)$/, ""));
 		});
 	});
-	(gameState.world?.provinces || []).forEach((p) => {
-		(p.neutralDefenders || []).forEach((a) => {
+	(asItsGuardReadsIt(asItsGuardReadsIt(gameState.world)?.provinces) ?? []).forEach((p) => {
+		(asItsGuardReadsIt(p.neutralDefenders) ?? []).forEach((a) => {
 			if (a.unitName) _usedArmyUnitNames.add(a.unitName);
 		});
-		(p.garrisonArmies || []).forEach((a) => {
+		(asItsGuardReadsIt(p.garrisonArmies) ?? []).forEach((a) => {
 			if (a.unitName) _usedArmyUnitNames.add(a.unitName);
 		});
 	});
-	(gameState.mercenaries || []).forEach((m) => {
+	(asItsGuardReadsIt(gameState.mercenaries) ?? []).forEach((m) => {
 		if (m.unitName) _usedArmyUnitNames.add(m.unitName);
 	});
 }
@@ -44062,7 +44081,6 @@ function theSetUpTheMapsGridAndTheProvincesNames({ setupPlayers, sz, genOpts }) 
 	});
 	const humanoidRaces = HUMANOID_RACES_GEN;
 	const primalDefs = PRIMAL_ARMY_DEFS_P;
-	const armiesByTerrainAndRace = PROVINCE_ARMIES_P;
 	const featurePools = FEATURE_POOLS_P;
 	const unitNamesByType = PRIMAL_UNIT_NAMES;
 	const offEven = [
@@ -44156,7 +44174,6 @@ function theSetUpTheMapsGridAndTheProvincesNames({ setupPlayers, sz, genOpts }) 
 		seaTarget,
 		humanoidRaces,
 		primalDefs,
-		armiesByTerrainAndRace,
 		featurePools,
 		unitNamesByType,
 		offEven,
@@ -45598,7 +45615,7 @@ function theCellsPickedFarthestFirst({ cellCount, neighboursOf, candidates, alre
 // src/engine/world/the-worlds-making/s03-every-province-made-its-terrain-tax-armies-and-lairs.ts
 /** S3, every province made: each cell of the map gets its province, pushed onto `provinces` in place, in the order of
 *  its id. It returns nothing: what the later stages read of it is the provinces' list. */
-function everyProvinceMadeItsTerrainTaxArmiesAndLairs({ cols, rows, provinces, seaPct, seaTarget, humanoidRaces, primalDefs, armiesByTerrainAndRace, featurePools, neighbourCells, pickLand, constraint, SEA_BASE_RATE, SEA_CLUSTER_RATE, theWildBeastsOnTheMap }) {
+function everyProvinceMadeItsTerrainTaxArmiesAndLairs({ cols, rows, provinces, seaPct, seaTarget, humanoidRaces, primalDefs, featurePools, neighbourCells, pickLand, constraint, SEA_BASE_RATE, SEA_CLUSTER_RATE, theWildBeastsOnTheMap }) {
 	let _primalCreatureNext = kcRng() < EACH_PROVINCE.theChanceTheFirstWildLandIsTheCreatures;
 	let _raceDeck = [];
 	const nextHumanoidRace = () => {
@@ -45706,15 +45723,12 @@ function everyProvinceMadeItsTerrainTaxArmiesAndLairs({ cols, rows, provinces, s
 			race = theWildsSubRaceOf((primalDefs[primalUnit]?.race ?? "") || primalUnit);
 		} else race = nextHumanoidRace();
 		const population = terrain === "sea" ? 0 : rP(EACH_PROVINCE.thePeopleOfALandProvince.theLeast, EACH_PROVINCE.thePeopleOfALandProvince.theMost);
-		let fullPool;
-		if (primalUnit) fullPool = [primalUnit];
-		else if (terrain === "sea") fullPool = [];
-		else fullPool = (armiesByTerrainAndRace[terrain] ?? {})[String(race)] ?? ["Shieldwall Levies"];
 		let armyPool;
 		if (race !== null && humanoidRaces.has(race)) {
 			const hp = buildHumanoidPool(terrain, race, provincePoolSize(kcRng), kcRng);
 			armyPool = [...hp.types, ...hp.garrison];
 		} else {
+			const fullPool = primalUnit ? [primalUnit] : [];
 			const nonGarrison = fullPool.filter((t) => !t.toLowerCase().includes("garrison"));
 			const garrison = fullPool.filter((t) => t.toLowerCase().includes("garrison"));
 			const poolCount = Math.min(nonGarrison.length, rP(EACH_PROVINCE.theUnitTypesAWildOrSeaProvinceOffers.theLeast, EACH_PROVINCE.theUnitTypesAWildOrSeaProvinceOffers.theMost));
@@ -45853,7 +45867,7 @@ function theCoastalFleetsAHumanoidShoreOffers({ cols, rows, provinces, humanoidR
 /** S6, the seas by kind: each sea's army pool, race, tax and defenders set in place. It returns nothing: the later
 *  stages read it from the provinces' list. */
 function theSeasByKindPrimalPoorWatersAndOpenWater({ provinces, unitNamesByType, theWildBeastsOnTheMap }) {
-	const POOR_SEAS = KC_THE_POOR_SEAS_BEASTS_DEALT_TURN_ABOUT_WITH_THEIR_RACE_TAGS;
+	const POOR_SEAS = KC_THE_BEASTS_OF_THE_POOR_SEAS_WITH_THEIR_RACE_TAGS;
 	const PRIMAL_SEA_TYPES = KC_UNIT_CLASS.primalSea.filter((t) => !POOR_SEAS.some((sea) => sea.type === t));
 	const POOR_SEAS_BEASTS = POOR_SEAS.map((sea) => sea.type);
 	provinces.filter((p) => p.terrain === "sea").forEach((p) => {
@@ -46500,12 +46514,12 @@ function everyNeutralProvinceFieldsTheStrongestMixOfItsOwnUnits({ provinces }) {
 		p.npcArmies = p.neutralDefenders.length;
 	});
 }
-// src/engine/world/the-worlds-making/s16-every-neutral-province-gets-its-guard-hero-and-garreth-his-province.ts
+// src/engine/world/the-worlds-making/s16-every-neutral-province-of-a-people-gets-its-guard-hero-and-garreth-his-province.ts
 /** S16, the neutral heroes: Garreth's province drawn, then a guard hero for every unowned land province of a people,
 *  pushed onto the heroes' list and his province's, in place; every other unowned province with defenders (a sea,
 *  Creature or Monster land) marked as held by defenders with no commander (R-521). It returns nothing: the naming
 *  pass (S17) reads the heroes from the two lists. */
-function everyNeutralProvinceGetsItsGuardHeroAndGarrethHisProvince({ provinces, allChars }) {
+function everyNeutralProvinceOfAPeopleGetsItsGuardHeroAndGarrethHisProvince({ provinces, allChars }) {
 	const NEUTRAL_SKILL_POOL = THE_NEUTRAL_HEROES_SKILLS_IN_THEIR_TIE_BREAK_ORDER;
 	const _mkDeck = (cards) => {
 		let d = [];
@@ -46755,8 +46769,17 @@ function ensureAllLairHoards(gs) {
 		if (!legs.length) break;
 		give(w.f, theOneTakenOut(legs, legs.length - 1), w.region, w.provId);
 	}
-	const untakenT = (cat, t) => ALL_MAGIC_ITEMS_P.filter((it) => !isLegendaryItem(it) && it.tier === t && !taken.has(it.name) && itemHoardCategory(it) === cat);
-	const untakenAny = (cat, t) => ALL_MAGIC_ITEMS_P.filter((it) => !isLegendaryItem(it) && !taken.has(it.name) && itemHoardCategory(it) === cat && itemFallbackOk(it, t));
+	const theTreasuryByKind = /* @__PURE__ */ new Map();
+	for (const it of ALL_MAGIC_ITEMS_P) {
+		if (isLegendaryItem(it)) continue;
+		const kind = itemHoardCategory(it);
+		const here = theTreasuryByKind.get(kind) ?? [];
+		theTreasuryByKind.set(kind, here);
+		here.push(it);
+	}
+	const untakenOf = (cat) => (theTreasuryByKind.get(cat ?? "") ?? []).filter((it) => !taken.has(it.name));
+	const untakenT = (cat, t) => untakenOf(cat).filter((it) => it.tier === t);
+	const untakenAny = (cat, t) => untakenOf(cat).filter((it) => itemFallbackOk(it, t));
 	for (const w of work) {
 		const rc = countsFor(w.region);
 		const t = lairItemTier(w.power);
@@ -47131,7 +47154,7 @@ function pcPromotePending(cbt) {
 	q.forEach((fn) => {
 		try {
 			fn();
-		} catch (_e) {}
+		} catch {}
 	});
 }
 var PC_PEN_FADE_MIN = KC_A_WEAKNESS_THE_DAMAGE_FLOOR_AND_THE_LINGERING_HARMS_IN_PERSONAL_COMBAT.theLeastAToHitPenaltyFadesARound;
@@ -47712,7 +47735,7 @@ var THE_WORLDS_MAKINGS_STAGES_IN_THE_ORDER_THEY_RUN = [
 	{
 		stage: "S16",
 		inGameTerms: "every neutral province of a people gets its guard hero, and Garreth his province; a sea's and the wild's defenders hold theirs with no commander",
-		run: everyNeutralProvinceGetsItsGuardHeroAndGarrethHisProvince
+		run: everyNeutralProvinceOfAPeopleGetsItsGuardHeroAndGarrethHisProvince
 	},
 	{
 		stage: "S17",
@@ -47722,8 +47745,8 @@ var THE_WORLDS_MAKINGS_STAGES_IN_THE_ORDER_THEY_RUN = [
 ];
 // src/engine/world/generate.ts
 function generateNewGame(setupPlayers, sz, maxTurns, genOpts) {
-	const [{ run: theSetUpTheMapsGridAndTheProvincesNames }, { run: theCapitalsPlacedAsFarApartAsTheMapAllows }, { run: eachHomesRingTailoredAndTheSeasFillRates }, { run: everyProvinceMadeItsTerrainTaxArmiesAndLairs }, { run: theRacesDealtToTheirHeartlandsInEqualShares }, { run: theCoastalFleetsAHumanoidShoreOffers }, { run: theSeasByKindPrimalPoorWatersAndOpenWater }, { run: theSeaFeaturesAndTheirGuardiansInEverySea }, { run: aCoastalHomeBordersAnOpenWaterSea }, { run: eachHomeTailoredAndItsKingAndHeroesMade }, { run: theTwoCrownsGivenWildCountryWithinTwoProvincesOfHome }, { run: theNeutralRacesRebalancedToWithinOneProvince }, { run: everyCoastalHumanoidProvinceOffersItsRacesFleet }, { run: everyNeutralProvincesDefendersBroughtInsideItsTaxsBand }, { run: everyNeutralProvinceFieldsTheStrongestMixOfItsOwnUnits }, { run: everyNeutralProvinceGetsItsGuardHeroAndGarrethHisProvince }, { run: theWorldNamedItsRealmsStatesLairsAndHitPointsSetAndHandedOn }] = THE_WORLDS_MAKINGS_STAGES_IN_THE_ORDER_THEY_RUN;
-	const { cols, rows, provinces, seaPct, seaTarget, humanoidRaces, primalDefs, armiesByTerrainAndRace, featurePools, unitNamesByType, offEven, offOdd, cellIdRC, neighbourCells, cellDistRC, navalLevelOf, pickLand, nameAllProvinces, theWildBeastsOnTheMap } = theSetUpTheMapsGridAndTheProvincesNames({
+	const [{ run: theSetUpTheMapsGridAndTheProvincesNames }, { run: theCapitalsPlacedAsFarApartAsTheMapAllows }, { run: eachHomesRingTailoredAndTheSeasFillRates }, { run: everyProvinceMadeItsTerrainTaxArmiesAndLairs }, { run: theRacesDealtToTheirHeartlandsInEqualShares }, { run: theCoastalFleetsAHumanoidShoreOffers }, { run: theSeasByKindPrimalPoorWatersAndOpenWater }, { run: theSeaFeaturesAndTheirGuardiansInEverySea }, { run: aCoastalHomeBordersAnOpenWaterSea }, { run: eachHomeTailoredAndItsKingAndHeroesMade }, { run: theTwoCrownsGivenWildCountryWithinTwoProvincesOfHome }, { run: theNeutralRacesRebalancedToWithinOneProvince }, { run: everyCoastalHumanoidProvinceOffersItsRacesFleet }, { run: everyNeutralProvincesDefendersBroughtInsideItsTaxsBand }, { run: everyNeutralProvinceFieldsTheStrongestMixOfItsOwnUnits }, { run: everyNeutralProvinceOfAPeopleGetsItsGuardHeroAndGarrethHisProvince }, { run: theWorldNamedItsRealmsStatesLairsAndHitPointsSetAndHandedOn }] = THE_WORLDS_MAKINGS_STAGES_IN_THE_ORDER_THEY_RUN;
+	const { cols, rows, provinces, seaPct, seaTarget, humanoidRaces, primalDefs, featurePools, unitNamesByType, offEven, offOdd, cellIdRC, neighbourCells, cellDistRC, navalLevelOf, pickLand, nameAllProvinces, theWildBeastsOnTheMap } = theSetUpTheMapsGridAndTheProvincesNames({
 		setupPlayers,
 		sz,
 		genOpts
@@ -47753,7 +47776,6 @@ function generateNewGame(setupPlayers, sz, maxTurns, genOpts) {
 		seaTarget,
 		humanoidRaces,
 		primalDefs,
-		armiesByTerrainAndRace,
 		featurePools,
 		neighbourCells,
 		pickLand,
@@ -47826,7 +47848,7 @@ function generateNewGame(setupPlayers, sz, maxTurns, genOpts) {
 	});
 	everyNeutralProvincesDefendersBroughtInsideItsTaxsBand({ provinces });
 	everyNeutralProvinceFieldsTheStrongestMixOfItsOwnUnits({ provinces });
-	everyNeutralProvinceGetsItsGuardHeroAndGarrethHisProvince({
+	everyNeutralProvinceOfAPeopleGetsItsGuardHeroAndGarrethHisProvince({
 		provinces,
 		allChars
 	});
@@ -49153,7 +49175,7 @@ async function removePlayer(gamePlayerId) {
 	const msg = document.getElementById("detail-msg");
 	const who = row.display_name || `Realm ${String(row.player_index + 1)}`;
 	const live = currentGame.status !== "setup";
-	const warn = live ? `Remove ${who} from "${currentGame.name}"?\n\nTheir realm CONCEDES the game immediately: every one of its characters will do nothing but Defend from now on, it can make no declarations and cannot win, and it is never waited on for orders. Its lands and armies stay on the map.\n\nThe player loses access to this game. This cannot be undone.` : `Remove ${who} from "${currentGame.name}"?\n\nThe game has not started, so their slot simply reopens for another player. This cannot be undone.`;
+	const warn = live ? `Remove ${who} from "${currentGame.name}"?\n\nTheir realm CONCEDES the game immediately: as the next turn runs, its king leaves the game, its provinces become neutral again, held by the units in them, and its heroes serve nobody. It cannot win, and it is never waited on for orders.\n\nThe player loses access to this game. This cannot be undone.` : `Remove ${who} from "${currentGame.name}"?\n\nThe game has not started, so their slot simply reopens for another player. This cannot be undone.`;
 	if (!confirm(warn)) return;
 	theElementFound$1(msg).innerHTML = "<div class=\"msg-info\">Removing player…</div>";
 	try {
@@ -49188,10 +49210,10 @@ async function removePlayer(gamePlayerId) {
 			theElementFound$1(msg).innerHTML = String(kcHtml`<div class="msg-error">${error.message}</div>`);
 			return;
 		}
-		theElementFound$1(msg).innerHTML = String(kcHtml`<div class="msg-success">${who} has been removed${live ? " — their realm has conceded and will only defend from here on." : " and their slot is open again."}</div>`);
+		theElementFound$1(msg).innerHTML = String(kcHtml`<div class="msg-success">${who} has been removed${live ? " — their realm has conceded and leaves the world as the next turn runs." : " and their slot is open again."}</div>`);
 		await openGame(theGameOpenNow("read properties of null (reading 'id')").id);
 		const _m2 = document.getElementById("detail-msg");
-		if (_m2) _m2.innerHTML = String(kcHtml`<div class="msg-success">${who} has been removed${live ? " — their realm has conceded and will only defend from here on." : " and their slot is open again."}</div>`);
+		if (_m2) _m2.innerHTML = String(kcHtml`<div class="msg-success">${who} has been removed${live ? " — their realm has conceded and leaves the world as the next turn runs." : " and their slot is open again."}</div>`);
 	} catch (e) {
 		theElementFound$1(msg).innerHTML = String(kcHtml`<div class="msg-error">${thisOrElse(theField$1(e, "message"), "Could not remove the player.")}</div>`);
 	}
@@ -49263,6 +49285,14 @@ var doesAHeroOfARealmOfThisAlignmentRaiseTheFallenInItsCreed = (theAlignment) =>
 function theCreedAFallenHeroRisesIn(theRaisingRealmsAlignment, hisCreed) {
 	return doesAHeroOfARealmOfThisAlignmentRaiseTheFallenInItsCreed(theRaisingRealmsAlignment) ? theRaisingRealmsAlignment : hisCreed;
 }
+// src/engine/rules-on-plain-values/the-race-a-recruited-company-takes-its-provinces-or-the-wilds.ts
+var SEA_BEASTS_RAISED_AS_THE_PRIMAL_RACE_WHOEVER_RAISES_THEM = new Set(KC_SEA_BEASTS_RAISED_AS_THE_PRIMAL_RACE_WHOEVER_RAISES_THEM);
+/** The race a company of the type takes when it is recruited in a province of the race: the wild's for Whale Cohorts
+*  and Shark Shoals (wild sea beasts, whoever raises them), else the province's, or the race a province of none reads
+*  as. The Recruit Armies order gives it the company, and the report's recruit list reads its move by it (R-245). */
+function theRaceARecruitedCompanyTakes(theType, theProvincesRace) {
+	return SEA_BEASTS_RAISED_AS_THE_PRIMAL_RACE_WHOEVER_RAISES_THEM.has(theType) ? THE_RACE_OF_THE_WILD : (theProvincesRace ?? "") || THE_RACE_A_COMPANY_OR_PROVINCE_OF_NO_RACE_READS_AS;
+}
 // src/engine/rules-on-plain-values/a-good-realm-and-its-ally-exchange-gifts-of-friendship.ts
 var theRow$4 = () => ALIGNMENT_ABILITIES["a-good-realm-and-its-ally-exchange-gifts-of-friendship"];
 /** Whether two allied realms of these alignments exchange gifts of friendship: one of them is of the row's alignment. */
@@ -49301,14 +49331,6 @@ function theTributeOfFearARealmTakes(theRealm, theProvinces) {
 }
 /** The gold a holder pays of what it owes, from its treasury: never below 0. */
 var theTributeAHolderPays = (theGoldOwed, theTreasury) => Math.max(0, Math.min(theGoldOwed, theTreasury));
-// src/engine/rules-on-plain-values/the-race-a-recruited-company-takes-its-provinces-or-the-wilds.ts
-var SEA_BEASTS_RAISED_AS_THE_PRIMAL_RACE_WHOEVER_RAISES_THEM = new Set(KC_SEA_BEASTS_RAISED_AS_THE_PRIMAL_RACE_WHOEVER_RAISES_THEM);
-/** The race a company of the type takes when it is recruited in a province of the race: the wild's for Whale Cohorts
-*  and Shark Shoals (wild sea beasts, whoever raises them), else the province's, or the race a province of none reads
-*  as. The Recruit Armies order gives it the company, and the report's recruit list reads its move by it (R-245). */
-function theRaceARecruitedCompanyTakes(theType, theProvincesRace) {
-	return SEA_BEASTS_RAISED_AS_THE_PRIMAL_RACE_WHOEVER_RAISES_THEM.has(theType) ? THE_RACE_OF_THE_WILD : (theProvincesRace ?? "") || THE_RACE_A_COMPANY_OR_PROVINCE_OF_NO_RACE_READS_AS;
-}
 // src/engine/rules-on-plain-values/blight-the-land-its-checks-and-the-tax-of-blighted-land.ts
 var BLIGHT$1 = THE_ALIGNMENT_ORDERS["blight-the-land"];
 /** Why a hero may not blight the province he stands in, or (refused: null) that he may (R-338, R-529): it must be his
@@ -49342,22 +49364,6 @@ function theHealersFeeAHeroEarns(hisRealmsAlignment, hisTrainedDruid, theProvinc
 	if (theProvince.isItConsecrated || theProvince.isItUnderTerror || theProvince.isItBlighted) return 0;
 	return Math.ceil(theDruidAMasteryReads(hisTrainedDruid, hisRealmsAlignment) / theRow.theNumbers.theDruidLevelsOfAGoldPiece.value);
 }
-// src/views/prose/the-words-of-the-major-titles-names.ts
-var _TITLE_LABEL = {
-	throne: "Throne",
-	vault: "Vaultkeeper",
-	marshal: "Grand Marshal",
-	sea: "Sea Lord",
-	monster: "Monster-Bane",
-	lore: "Loremaster",
-	arch: "Archmage",
-	hiero: "Hierophant",
-	necro: "Deathpriest",
-	spy: "Spymaster",
-	carto: "Cartographer",
-	beast: "Beastlord",
-	wild: "Wildwarden"
-};
 // src/engine/rules/the-economy/a-provinces-tax-and-a-realms-gold-beyond-it-at-the-turns-end.ts
 /** "turnEnd: a province's tax this turn": an Earthquake or a Sabotage this turn leaves nothing; a Bless this turn
 *  multiplies the tax by the blessing's own measure (its row's where it recorded none) and rounds it, as
@@ -49601,6 +49607,223 @@ function anUnpaidHeroDeserts(facts) {
 	const theStage = "an unpaid hero deserts";
 	return TURN_END$1[theStage].some((slug) => ENTRIES$1[slug].turnEnd?.[theStage]?.(facts) ?? false);
 }
+// src/engine/sight/the-gold-and-the-wages-a-realms-next-early-winter-brings-each-part-as-its-view-forecasts-it.ts
+/** Whether the realm's view shows a hero of its own holding the minor title, while the titles are public and their
+*  perks on (as the turn gives no holder otherwise). */
+function theMinorTitlesItsHeroesHold(view) {
+	if (!view.titles.public || !theTitlePerksAreOn()) return () => false;
+	const theHolders = view.titles.minor ?? {};
+	const itsHeroes = view.ownHeroes.filter((c) => c.player === view.realm && c.alive);
+	return (theTitle) => {
+		const h = theHolders[theTitle];
+		return !!h && itsHeroes.some((c) => c.id === h.charId);
+	};
+}
+/** The gold the realm's next Early Winter brings it, each part: each province's tax after its lasting marks, the
+*  discoveries' and the Wonder's, the items', the interest, Taxation Records, Neutral's Markets, the minor titles', the
+*  Thief's, the gifts of friendship, the Tribute of Fear, the Grave Goods, the Healers' fees and the ritual sites' gold,
+*  less an Embargo's cut. */
+function theGoldOfARealmsNextEarlyWinterEachPart(view) {
+	const player = view.me;
+	const playerIndex = view.realm;
+	const theCap = taxBonusCap(view.books.baseTax);
+	const theTurn = view.turn || 0;
+	let rawTaxBase = 0, consecG = 0, enslaveReduction = 0, theProvincesDiscoveriesGold = 0, sdGrand = 0;
+	const provTaxIncome = (asItsGuardReadsIt(player.provinces) ?? []).reduce((s, pid, i) => {
+		const pv = view.provinces[pid];
+		if (!pv) return s;
+		let t = Number(pv.tax) || 0;
+		rawTaxBase += t;
+		if (isConsecrated(player, pv.id)) {
+			const before = t;
+			t = theTaxOfAProvinceOnConsecratedGround({ theTax: t });
+			consecG += t - before;
+		}
+		const beforeTheMark = t;
+		t = theTaxOfAProvinceWhileAMarkLasts({
+			theTax: t,
+			itStillResentsItsEnslavement: theEnslavedProvinceStillPaysLess(pv, theTurn)
+		});
+		enslaveReduction += beforeTheMark - t;
+		const theDiscoveriesGold = Number(view.books.discoveryTaxGoldOfEachOfItsProvinces[i]);
+		t += theDiscoveriesGold;
+		theProvincesDiscoveriesGold += theDiscoveriesGold;
+		const beforeTheWonder = t;
+		t = theTaxOfAProvinceFromTheRealmsWonder({
+			theTax: t,
+			itKeepsAGarrison: (pv.garrison ?? []).length > 0,
+			theFreeCityCharterStands: () => view.books.wonderBlesses.Good
+		});
+		sdGrand += t - beforeTheWonder;
+		return s + theTaxOfAProvinceOnBlightedLand({
+			theTax: t,
+			isItBlighted: !!pv.blighted
+		});
+	}, 0);
+	const itsHeroes = view.ownHeroes.filter((c) => c.player === playerIndex && c.alive);
+	const theHeroesItems = theTaxTheHeroesItemsAdd(itsHeroes.map((c) => activeItems(c)));
+	const theItemsGold = capItemTaxGold(itsHeroes.reduce((s, c) => s + (c.taxBonus || 0), 0) + theHeroesItems.theGold, theHeroesItems.theGoldForEachProvince ? view.books.provincesItHoldsByTheirRecord * theHeroesItems.theGoldForEachProvince : 0, theCap);
+	const theInterest = whatARealmsDiscoveriesEarnInInterest(player, {
+		theTreasury: player.gold || 0,
+		theCeiling: theCap
+	});
+	const theTaxationRecordsGold = doARealmsDiscoveriesAddToTheRealmsTax(player) ? taxRecordsGold(provTaxIncome, theCap) : 0;
+	const embargoReduction = isARealmUnderAnEmbargo(player, theTurn) ? theTaxAnEmbargoCuts(provTaxIncome) : 0;
+	const heHoldsIt = theMinorTitlesItsHeroesHold(view);
+	const theTitlesGold = new Map(theGoldAHerosMinorTitlesAddBeyondTheTax({
+		heHoldsATitleThatGivesIt: (theGold) => heHoldsAMinorTitleThatGivesHisRealmTheGold(theGold, heHoldsIt),
+		theProvincesHisRealmHolds: () => view.books.provincesItHoldsByTheirRecord
+	}));
+	const cutpurseG = theTitlesGold.get("the-cutpurses-gold") ?? 0, championG = theTitlesGold.get("the-champion-of-the-peoples-gold") ?? 0, castellanG = theTitlesGold.get("the-castellans-gold") ?? 0;
+	const thiefStipend = itsHeroes.reduce((s, c) => s + theGoldAHerosMasteriesAddBeyondTheTax({ heHoldsTheThiefNetwork: perkTier(c, "thief") > 0 }), 0);
+	const giftsOfFriendshipG = player._eliminated ? 0 : view.realms.reduce((sum, r) => {
+		if (r.index === playerIndex || r.eliminated || r.relation !== THE_STATES_TWO_REALMS_STAND_IN.allied) return sum;
+		if (r.theFirstTurnOfItsAlliance == null) return sum;
+		if (!doAlliesOfTheseAlignmentsExchangeGiftsOfFriendship(player.alignment, r.alignment)) return sum;
+		return sum + theGiftOfFriendshipInTheTurn(view.turn, r.theFirstTurnOfItsAlliance);
+	}, 0);
+	const tributeOfFearG = player._eliminated || !doesARealmOfThisAlignmentTakeTheTributeOfFear(player.alignment) ? 0 : theTributeOfFearARealmTakes(playerIndex, view.provinces.map((pv) => ({
+		id: pv.id,
+		_terrorStacks: pv.terror?._terrorStacks,
+		_terrorisedBy: pv.terror?._terrorisedBy,
+		owner: pv.seen.owned ? playerIndex : null
+	}))).theGold;
+	const graveGoodsG = player._eliminated ? 0 : theGraveGoodsARealmTakes(playerIndex, player.alignment, view.provinces.map((pv) => ({
+		id: pv.id,
+		owner: pv.seen.owned ? playerIndex : null
+	})), (id) => !!view.provinces[id]?.blighted).theGold;
+	const healersFeesG = player._eliminated ? 0 : itsHeroes.reduce((theFees, c) => {
+		const pv = view.provinces[c.location];
+		return theFees + (pv ? theHealersFeeAHeroEarns(player.alignment, theTrainedLevelAMasteryReads(c, "druid"), {
+			terrain: pv.terrain,
+			race: pv.race,
+			isItConsecrated: !!pv.consecrated,
+			isItUnderTerror: !!pv.terrorLingersWhereItsHeroStands,
+			isItBlighted: !!pv.blighted
+		}) : 0);
+	}, 0);
+	const ritualSitesG = player._eliminated ? 0 : theGoldARealmsWokenRitualSitesPayIt(view.provinces.map((pv) => ({ features: pv.features })), playerIndex).theGold;
+	const neutralTradeBonus = neutralTradeGold(player, provTaxIncome);
+	return {
+		rawTaxBase,
+		provTaxIncome,
+		consecG,
+		enslaveReduction,
+		theProvincesDiscoveriesGold,
+		sdGrand,
+		theItemsGold,
+		theInterest,
+		theTaxationRecordsGold,
+		neutralTradeBonus,
+		embargoReduction,
+		cutpurseG,
+		championG,
+		castellanG,
+		thiefStipend,
+		giftsOfFriendshipG,
+		tributeOfFearG,
+		graveGoodsG,
+		healersFeesG,
+		ritualSitesG,
+		taxIncome: ritualSitesG + healersFeesG + giftsOfFriendshipG + tributeOfFearG + graveGoodsG + provTaxIncome + theItemsGold.taxBonus + theItemsGold.perProvBonus + theInterest + neutralTradeBonus + theTaxationRecordsGold + cutpurseG + championG + castellanG + thiefStipend - embargoReduction
+	};
+}
+/** The wages the realm's next Early Winter charges it for its companies and its heroes as they stand, each part: each company's wage after its leader's Druid half (or The Wood Provides), its realm's own ground
+*  (Shield of the Realm) and the upkeep discoveries, less the Host-Leader's cut; each hero's pay after the hero-wage
+*  discoveries (its king and a captive draw none). */
+function theWagesOfARealmsNextEarlyWinterEachPart(view) {
+	const player = view.me;
+	const playerIndex = view.realm;
+	const theCap = taxBonusCap(view.books.baseTax);
+	const itsHeroes = view.ownHeroes.filter((c) => c.player === playerIndex && c.alive);
+	const itsGarrisons = view.books.unitsGarrisonedInTheProvincesItHolds;
+	const theHalvedBeasts = /* @__PURE__ */ new Set();
+	itsHeroes.forEach((ch) => {
+		const hisCompanies = asItsGuardReadsIt(ch.armies) ?? [];
+		if (aLeadersBeastsPayHalfWages(theDruidMasteryTierOf(ch, player.alignment) > 0, () => view.books.wonderBlesses.Druidic)) hisCompanies.forEach((a) => {
+			if (aCompanyIsABeastADruidHalves(a.type)) theHalvedBeasts.add(a);
+		});
+		const theGroundHeStandsOn = view.provinces[ch.location]?.terrain;
+		hisCompanies.forEach((a) => {
+			if (doesTheWoodProvideForACompany(player.alignment, theGroundHeStandsOn, a.type)) theHalvedBeasts.add(a);
+		});
+	});
+	const onItsOwnGround = new Set(itsGarrisons);
+	let theHalfGoldsCarried = 0;
+	const theUpkeepDiscoveriesSoFar = /* @__PURE__ */ new Map();
+	const theWageEachPays = /* @__PURE__ */ new Map();
+	let armyWages = [...itsHeroes.flatMap((c) => asItsGuardReadsIt(c.armies) ?? []), ...itsGarrisons].reduce((s, a) => {
+		if (aCompanyDrawsNoWage(a)) {
+			theWageEachPays.set(a, 0);
+			return s;
+		}
+		if (a._isSkeletal) {
+			theWageEachPays.set(a, theWageOfACompany(a));
+			return s + theWageOfACompany(a);
+		}
+		let w = theWageOfACompanyUnderItsLeader({
+			theWage: thePriceOfACompanyOfAType(a.type),
+			itIsABeastADruidHalves: theHalvedBeasts.has(a)
+		});
+		if (onItsOwnGround.has(a)) {
+			const theCut = theWageOfACompanyOnItsRealmsOwnGround(player.alignment, {
+				theWage: w,
+				theHalfGoldsCarried
+			});
+			w = theCut.theWage;
+			theHalfGoldsCarried = theCut.theHalfGoldsCarried;
+		}
+		w = discUpkeepWage(player, a, w, theUpkeepDiscoveriesSoFar, theCap);
+		theWageEachPays.set(a, w);
+		return s + w;
+	}, 0);
+	const heHoldsIt = theMinorTitlesItsHeroesHold(view);
+	const theHostLeader = itsHeroes.find((c) => aHerosTitlesCutHisRealmsCompanyWages((theTitle) => heHoldsIt(theTitle) && view.titles.minor?.[theTitle]?.charId === c.id));
+	let hostLeaderG = 0;
+	if (theHostLeader) {
+		const theCut = theCompanyWagesUnderTheHostLeader({
+			theCompanyWages: armyWages,
+			theWagesOfTheCompaniesHeSavesOn: theWagesOfTheCompaniesTheHostLeaderSavesOn(asItsGuardReadsIt(theHostLeader.armies) ?? [], (a) => theWageEachPays.get(a) ?? 0)
+		});
+		hostLeaderG = theCut.theGoldSaved;
+		armyWages = theCut.theWagesLeft;
+	}
+	const theHeroWageDiscoveriesSoFar = /* @__PURE__ */ new Map();
+	let heroWageDisc = 0;
+	const heroWages = itsHeroes.filter((c) => !c.isKing && !isAHeroHeldCaptive(c)).reduce((s, h) => {
+		const hisPay = h.pay || 0;
+		const w = discHeroWage(player, h, hisPay, theHeroWageDiscoveriesSoFar, theCap);
+		heroWageDisc += Math.max(0, hisPay - w);
+		return s + w;
+	}, 0);
+	return {
+		armyWages,
+		heroWages,
+		hostLeaderG,
+		heroWageDisc,
+		theWageEachPays,
+		theHalfGoldsCarried,
+		theUpkeepDiscoveriesSoFar,
+		theHeroWageDiscoveriesSoFar,
+		theCeiling: theCap
+	};
+}
+// src/views/prose/the-words-of-the-major-titles-names.ts
+var _TITLE_LABEL = {
+	throne: "Throne",
+	vault: "Vaultkeeper",
+	marshal: "Grand Marshal",
+	sea: "Sea Lord",
+	monster: "Monster-Bane",
+	lore: "Loremaster",
+	arch: "Archmage",
+	hiero: "Hierophant",
+	necro: "Deathpriest",
+	spy: "Spymaster",
+	carto: "Cartographer",
+	beast: "Beastlord",
+	wild: "Wildwarden"
+};
 // src/engine/rules-on-plain-values/the-move-pools-a-column-marches-and-sails-by-and-the-pool-a-step-spends.ts
 function theMovePoolsOfAColumn(theColumn) {
 	const armies = theColumn.companies;
@@ -49743,7 +49966,7 @@ function progressNeutralHeroes(gs, tellANeutralHerosLesson, rng) {
 		const own = ALL_SKILLS.filter((k) => (Number(skills[k]) || 0) > 0 && (Number(skills[k]) || 0) < _cap);
 		let skill = null, teacher = null, nearby = false;
 		const here = (byProv.get(c.location) ?? []).filter((o) => o !== c);
-		let ring = [];
+		const ring = [];
 		_neutralAdjIds(gs, provs[c.location]).forEach((nid) => {
 			(byProv.get(nid) ?? []).forEach((o) => {
 				if (o !== c) ring.push(o);
@@ -49805,7 +50028,7 @@ function noteGraveIntel(pl, provId, turn, graves, opts) {
 	const partial = !!opts?.partial;
 	const list = Array.isArray(graves) ? graves : null;
 	if (list?.length === 0) {
-		if (!partial) delete pl._graveIntel[provId];
+		if (!partial) Reflect.deleteProperty(pl._graveIntel, provId);
 		return;
 	}
 	const prev = pl._graveIntel[provId] ?? {};
@@ -49849,7 +50072,7 @@ function takeBestGrave(prov) {
 				type: g.type,
 				quality: g.quality || "Average"
 			});
-		} catch (e) {
+		} catch {
 			return 0;
 		}
 	};
@@ -50327,7 +50550,8 @@ function playerView(state, realm, itsLines) {
 	const placesOfItsHeroes = new Set(ownHeroes.map((c) => c.location));
 	const aChieftainSeenOnlyAtItsBorder = (c) => c.player == null && asSaved(c)._isNeutralGuard === true && !enemyCharVisibleTo(state, realm, c, {
 		...mapSight,
-		nextToOwned: void 0
+		nextToOwned: void 0,
+		withinTheWatchFires: void 0
 	});
 	const otherHeroAsSeen = (c, list) => {
 		const h = asSaved(c);
@@ -50366,7 +50590,7 @@ function playerView(state, realm, itsLines) {
 				hireWage: h._isNeutralGuard ? null : heroHireWage(theAlignmentARealmReadsAs(me.alignment), c.alignment, sd31, c)
 			} : {},
 			...list === "itSees" && h.player !== null ? { untargetable: encounterUntargetableReason(c) } : {},
-			...list === "itSees" && h.player !== null && theWatchFiresShowHim(state, realm, c, mapSight) ? { topSkill: topSkillOf(skillsOf(c)) } : {},
+			...list === "itSees" && typeof h.player === "number" && (theRealmsItHasMet.has(h.player) || !!state.gameOver) && theWatchFiresShowHim(state, realm, c, mapSight) ? { topSkill: topSkillOf(skillsOf(c)) } : {},
 			...list === "besideItsOwn" && h.player == null ? {
 				race: h.race,
 				alignment: h.alignment
@@ -50661,9 +50885,11 @@ function playerView(state, realm, itsLines) {
 			...heroesInItsProvinceIntelligence ? { heroesInItsProvinceIntelligence } : {},
 			...Number(q._terrorStacks) > 0 && (owned || evil && (onTheMapNow || q._terrorisedBy === realm)) ? { terror: {
 				_terrorStacks: q._terrorStacks,
-				_terrorTurn: q._terrorTurn,
 				_terrorPct: q._terrorPct,
-				_terrorLaidOnTurns: q._terrorLaidOnTurns,
+				...q._terrorisedBy === realm ? {
+					_terrorTurn: q._terrorTurn,
+					_terrorLaidOnTurns: q._terrorLaidOnTurns
+				} : {},
 				...evil ? { _terrorisedBy: q._terrorisedBy } : {},
 				itsRealmsName: theTerrorsRealmOnceMet?.name ?? null,
 				itsRealmsColour: theTerrorsRealmOnceMet?.color ?? null
@@ -50789,17 +51015,18 @@ function whatTheViewHandsOnceTheTitlesArePublic(holders) {
 }
 function terrorReadingOf(p, viewer) {
 	const n = Math.min(TERROR_MAX_STACKS, Number(p?._terrorStacks) | 0);
-	if (!(n > 0) || p?._terrorTurn == null) return null;
+	if (!p || !(n > 0)) return null;
+	const byYou = p._terrorisedBy === viewer;
 	const theLastTurn = p._terrorTurn;
 	const per = typeof p._terrorPct === "number" && p._terrorPct > 0 ? p._terrorPct : TERROR_PCT_PER_STACK;
-	const theTurnsLaidOn = p._terrorLaidOnTurns ? p._terrorLaidOnTurns.slice(-n) : Array.from({ length: n }, () => theLastTurn);
+	const theTurnsLaidOn = p._terrorLaidOnTurns ? p._terrorLaidOnTurns.slice(-n) : theLastTurn == null ? [] : Array.from({ length: n }, () => theLastTurn);
 	return {
 		pct: theTerrorsFigureShown(per * n),
 		stacks: n,
-		byYou: p._terrorisedBy === viewer,
+		byYou,
 		itsRealmsName: p.itsRealmsName,
 		itsRealmsColour: p.itsRealmsColour,
-		theTurnsAtWhoseStartItsStacksFade: theTurnsLaidOn.map(theTurnAtWhoseStartAStackOfTerrorFades)
+		...byYou ? { theTurnsAtWhoseStartItsStacksFade: theTurnsLaidOn.map(theTurnAtWhoseStartAStackOfTerrorFades) } : {}
 	};
 }
 function buildTurnReport(view, itsLines = null) {
@@ -50878,9 +51105,9 @@ function buildTurnReport(view, itsLines = null) {
 			theMovePointsHisTitlesAddAtSea: theMovePointsAHerosTitlesAddToHisPool("sea", heHoldsTheTitle)
 		});
 		const effSpd = thePools.land, effSeaSpd = thePools.sea;
+		let _effAirSpd = 0;
 		{
 			const canFlyRep = getFlyCapability(armies) && !armies.every((a) => AERIAL_UNIT_TYPES.has(a.type));
-			var _effAirSpd = 0;
 			if (armies.length > 0 && (canFlyRep || armies.every((a) => AERIAL_UNIT_TYPES.has(a.type)))) {
 				const _fs = armies.filter((a) => AERIAL_UNIT_TYPES.has(a.type)).map((a) => repSpd(a));
 				if (_fs.length) _effAirSpd = Math.min(..._fs);
@@ -51316,178 +51543,19 @@ function buildTurnReport(view, itsLines = null) {
 	});
 	heroSightings.forEach((s) => intel.push(s.text));
 	const worldMeta = worldMetaOf(view);
-	let _sdGrand = 0, _sdCreed = 0, _enslaveReduction = 0, _consecG = 0;
-	let _rawTaxBase = 0;
-	const _taxCapR = taxBonusCap(view.books.baseTax);
 	const _nextTurn = view.turn || 0;
-	const provTaxIncome = (asItsGuardReadsIt(player.provinces) ?? []).reduce((s, pid, _i) => {
-		const pv = view.provinces[pid];
-		if (!pv) return s;
-		let t = Number(pv.tax) || 0;
-		_rawTaxBase += t;
-		if (isConsecrated(player, pv.id)) {
-			const _cb = t;
-			t = theTaxOfAProvinceOnConsecratedGround({ theTax: t });
-			_consecG += t - _cb;
-		}
-		{
-			const _e0 = t;
-			t = theTaxOfAProvinceWhileAMarkLasts({
-				theTax: t,
-				itStillResentsItsEnslavement: theEnslavedProvinceStillPaysLess(pv, _nextTurn)
-			});
-			_enslaveReduction += _e0 - t;
-		}
-		{
-			const _dt = view.books.discoveryTaxGoldOfEachOfItsProvinces[_i];
-			t += Number(_dt);
-			_sdCreed += Number(_dt);
-		}
-		{
-			const _w0 = t;
-			t = theTaxOfAProvinceFromTheRealmsWonder({
-				theTax: t,
-				itKeepsAGarrison: (pv.garrison ?? []).length > 0,
-				theFreeCityCharterStands: () => view.books.wonderBlesses.Good
-			});
-			_sdGrand += t - _w0;
-		}
-		t = theTaxOfAProvinceOnBlightedLand({
-			theTax: t,
-			isItBlighted: !!pv.blighted
-		});
-		return s + t;
-	}, 0);
-	const _pChars = view.ownHeroes.filter((c) => c.player === playerIndex && c.alive);
-	const theHeroesItems = theTaxTheHeroesItemsAdd(_pChars.map((c) => activeItems(c)));
-	const _itemTaxR = capItemTaxGold(_pChars.reduce((s, c) => s + (c.taxBonus || 0), 0) + theHeroesItems.theGold, theHeroesItems.theGoldForEachProvince ? view.books.provincesItHoldsByTheirRecord * theHeroesItems.theGoldForEachProvince : 0, _taxCapR);
-	const taxBonus = _itemTaxR.taxBonus, perProvBonus = _itemTaxR.perProvBonus;
-	const interestBonus = whatARealmsDiscoveriesEarnInInterest(player, {
-		theTreasury: player.gold || 0,
-		theCeiling: _taxCapR
-	});
-	const _sdRecords = doARealmsDiscoveriesAddToTheRealmsTax(player) ? taxRecordsGold(provTaxIncome, _taxCapR) : 0;
-	const neutralTradeBonus = neutralTradeGold(player, provTaxIncome);
-	const embargoReduction = isARealmUnderAnEmbargo(player, _nextTurn) ? theTaxAnEmbargoCuts(provTaxIncome) : 0;
-	let cutpurseG = 0, championG = 0, castellanG = 0, _hostLeaderChar = null;
-	try {
-		if (_titlesPublic && theTitlePerksAreOn()) {
-			const _min = view.titles.minor ?? {};
-			const _charHasMinor = (key) => {
-				const h = _min[key];
-				return !!(h && _pChars.some((c) => c.id === h.charId));
-			};
-			const _titlesGold = new Map(theGoldAHerosMinorTitlesAddBeyondTheTax({
-				heHoldsATitleThatGivesIt: (theGold) => heHoldsAMinorTitleThatGivesHisRealmTheGold(theGold, _charHasMinor),
-				theProvincesHisRealmHolds: () => view.books.provincesItHoldsByTheirRecord
-			}));
-			cutpurseG = _titlesGold.get("the-cutpurses-gold") ?? 0;
-			championG = _titlesGold.get("the-champion-of-the-peoples-gold") ?? 0;
-			castellanG = _titlesGold.get("the-castellans-gold") ?? 0;
-			_hostLeaderChar = _pChars.find((c) => aHerosTitlesCutHisRealmsCompanyWages((theTitle) => _min[theTitle]?.charId === c.id)) ?? null;
-		}
-	} catch {}
-	const titlePerkGold = cutpurseG + championG + castellanG;
-	const baseTaxIncome = provTaxIncome;
-	const thiefStipend = _pChars.reduce((sm, ch) => sm + theGoldAHerosMasteriesAddBeyondTheTax({ heHoldsTheThiefNetwork: perkTier(ch, "thief") > 0 }), 0);
-	const giftsOfFriendshipG = player._eliminated ? 0 : view.realms.reduce((theGifts, r) => {
-		if (r.index === playerIndex || r.eliminated || r.relation !== THE_STATES_TWO_REALMS_STAND_IN.allied) return theGifts;
-		if (r.theFirstTurnOfItsAlliance == null) return theGifts;
-		if (!doAlliesOfTheseAlignmentsExchangeGiftsOfFriendship(player.alignment, r.alignment)) return theGifts;
-		return theGifts + theGiftOfFriendshipInTheTurn(view.turn, r.theFirstTurnOfItsAlliance);
-	}, 0);
-	const tributeOfFearG = player._eliminated || !doesARealmOfThisAlignmentTakeTheTributeOfFear(player.alignment) ? 0 : theTributeOfFearARealmTakes(playerIndex, view.provinces.map((pv) => ({
-		id: pv.id,
-		_terrorStacks: pv.terror?._terrorStacks,
-		_terrorisedBy: pv.terror?._terrorisedBy,
-		owner: pv.seen.owned ? playerIndex : null
-	}))).theGold;
-	const graveGoodsG = player._eliminated ? 0 : theGraveGoodsARealmTakes(playerIndex, player.alignment, view.provinces.map((pv) => ({
-		id: pv.id,
-		owner: pv.seen.owned ? playerIndex : null
-	})), (id) => !!view.provinces[id]?.blighted).theGold;
-	const healersFeesG = player._eliminated ? 0 : view.ownHeroes.filter((c) => c.player === playerIndex && c.alive).reduce((theFees, c) => {
-		const pv = view.provinces[c.location];
-		return theFees + (pv ? theHealersFeeAHeroEarns(player.alignment, theTrainedLevelAMasteryReads(c, "druid"), {
-			terrain: pv.terrain,
-			race: pv.race,
-			isItConsecrated: !!pv.consecrated,
-			isItUnderTerror: !!pv.terrorLingersWhereItsHeroStands,
-			isItBlighted: !!pv.blighted
-		}) : 0);
-	}, 0);
-	const ritualSitesG = player._eliminated ? 0 : theGoldARealmsWokenRitualSitesPayIt(view.provinces.map((pv) => ({ features: pv.features })), playerIndex).theGold;
-	const taxIncome = ritualSitesG + healersFeesG + giftsOfFriendshipG + tributeOfFearG + graveGoodsG + provTaxIncome + taxBonus + perProvBonus + interestBonus + neutralTradeBonus + _sdRecords + titlePerkGold + thiefStipend - embargoReduction;
-	const sageDiscG = _sdCreed + _sdRecords + interestBonus;
-	const playerCharsForWages = view.ownHeroes.filter((c) => c.player === playerIndex && c.alive);
-	const allArmiesForWages = playerCharsForWages.flatMap((c) => asItsGuardReadsIt(c.armies) ?? []);
-	const garrisonArmiesForWages = view.books.unitsGarrisonedInTheProvincesItHolds;
+	const theGold = theGoldOfARealmsNextEarlyWinterEachPart(view);
+	const sageDiscG = theGold.theProvincesDiscoveriesGold + theGold.theTaxationRecordsGold + theGold.theInterest;
 	const availableHeroesByProv = availableHeroesByProvOf(view);
 	const provinceOrderData = provinceOrderDataOf(view, availableHeroesByProv);
-	const _druidHalfWageR = /* @__PURE__ */ new Set();
-	playerCharsForWages.forEach((ch) => {
-		if (aLeadersBeastsPayHalfWages(theDruidMasteryTierOf(ch, player.alignment) > 0, () => view.books.wonderBlesses.Druidic)) (asItsGuardReadsIt(ch.armies) ?? []).forEach((a) => {
-			if (aCompanyIsABeastADruidHalves(a.type)) _druidHalfWageR.add(a);
-		});
-		const theGroundHeStandsOn = view.provinces[ch.location]?.terrain;
-		(asItsGuardReadsIt(ch.armies) ?? []).forEach((a) => {
-			if (doesTheWoodProvideForACompany(player.alignment, theGroundHeStandsOn, a.type)) _druidHalfWageR.add(a);
-		});
-	});
-	const _onItsOwnGroundR = new Set(garrisonArmiesForWages);
-	let _shieldFracR = 0;
-	const _upkAccR = /* @__PURE__ */ new Map();
-	const _theWageEachPaysR = /* @__PURE__ */ new Map();
-	let armyWages = [...allArmiesForWages, ...garrisonArmiesForWages].reduce((s, a) => {
-		if (aCompanyDrawsNoWage(a)) {
-			_theWageEachPaysR.set(a, 0);
-			return s;
-		}
-		if (a._isSkeletal) {
-			_theWageEachPaysR.set(a, theWageOfACompany(a));
-			return s + theWageOfACompany(a);
-		}
-		let w = thePriceOfACompanyOfAType(a.type);
-		w = theWageOfACompanyUnderItsLeader({
-			theWage: w,
-			itIsABeastADruidHalves: _druidHalfWageR.has(a)
-		});
-		if (_onItsOwnGroundR.has(a)) {
-			const theCut = theWageOfACompanyOnItsRealmsOwnGround(player.alignment, {
-				theWage: w,
-				theHalfGoldsCarried: _shieldFracR
-			});
-			w = theCut.theWage;
-			_shieldFracR = theCut.theHalfGoldsCarried;
-		}
-		w = discUpkeepWage(player, a, w, _upkAccR, _taxCapR);
-		_theWageEachPaysR.set(a, w);
-		return s + w;
-	}, 0);
+	const theWages = theWagesOfARealmsNextEarlyWinterEachPart(view);
+	let { armyWages, heroWages, hostLeaderG, heroWageDisc } = theWages;
 	theCompanyEachShownIs.forEach((theCompany, shown) => {
-		const theWage = _theWageEachPaysR.get(theCompany);
+		const theWage = theWages.theWageEachPays.get(theCompany);
 		if (theWage !== void 0) shown.theWageItPays = theWage;
 	});
-	const theUpkeepDiscoveriesCutsAndTheirRoom = theCutsARealmsUpkeepDiscoveriesMakeAndTheirRoom(player, Object.keys(ARMY_COST_MASTER), _upkAccR, _taxCapR);
-	let hostLeaderG = 0;
-	if (_hostLeaderChar) {
-		const led = theWagesOfTheCompaniesTheHostLeaderSavesOn(asItsGuardReadsIt(_hostLeaderChar.armies) ?? [], (a) => _theWageEachPaysR.get(a) ?? 0);
-		const theCut = theCompanyWagesUnderTheHostLeader({
-			theCompanyWages: armyWages,
-			theWagesOfTheCompaniesHeSavesOn: led
-		});
-		hostLeaderG = theCut.theGoldSaved;
-		armyWages = theCut.theWagesLeft;
-	}
-	const _hwAccR = /* @__PURE__ */ new Map();
-	let heroWageDisc = 0;
-	let heroWages = playerCharsForWages.filter((c) => !c.isKing && !isAHeroHeldCaptive(c)).reduce((s, h) => {
-		const raw = h.pay || 0;
-		const w = discHeroWage(player, h, raw, _hwAccR, _taxCapR);
-		heroWageDisc += Math.max(0, raw - w);
-		return s + w;
-	}, 0);
-	const theHeroWageDiscoveriesCutsCeilingsAndRoom = theCutsAndCeilingsARealmsHeroWageDiscoveriesMakeAndTheirRoom(player, KC_ALIGNMENTS, _hwAccR, _taxCapR);
+	const theUpkeepDiscoveriesCutsAndTheirRoom = theCutsARealmsUpkeepDiscoveriesMakeAndTheirRoom(player, Object.keys(ARMY_COST_MASTER), theWages.theUpkeepDiscoveriesSoFar, theWages.theCeiling);
+	const theHeroWageDiscoveriesCutsCeilingsAndRoom = theCutsAndCeilingsARealmsHeroWageDiscoveriesMakeAndTheirRoom(player, KC_ALIGNMENTS, theWages.theHeroWageDiscoveriesSoFar, theWages.theCeiling);
 	let nextArmyWages = null, nextHeroWages = null, orcSpoilsG = 0;
 	{
 		const lw = player._lastWages;
@@ -51511,32 +51579,29 @@ function buildTurnReport(view, itsLines = null) {
 			eliminated: !!player._eliminated,
 			gold: player.gold,
 			merits: player.merits,
-			taxIncome,
-			baseTaxIncome,
-			rawTaxBase: _rawTaxBase,
+			taxIncome: theGold.taxIncome,
+			baseTaxIncome: theGold.provTaxIncome,
+			rawTaxBase: theGold.rawTaxBase,
 			sageDiscG,
-			thiefStipend,
-			giftsOfFriendshipG,
-			tributeOfFearG,
-			graveGoodsG,
-			healersFeesG,
-			ritualSitesG,
-			taxBonus,
-			perProvBonus,
-			taxBonusCapG: _taxCapR,
-			taxBonusCutG: _itemTaxR.cut,
-			interestBonus,
-			neutralTradeBonus,
-			sdGrand: _sdGrand,
-			sdCreed: _sdCreed,
-			sdRecords: _sdRecords,
-			enslaveReduction: _enslaveReduction,
-			embargoReduction,
+			thiefStipend: theGold.thiefStipend,
+			giftsOfFriendshipG: theGold.giftsOfFriendshipG,
+			tributeOfFearG: theGold.tributeOfFearG,
+			graveGoodsG: theGold.graveGoodsG,
+			healersFeesG: theGold.healersFeesG,
+			ritualSitesG: theGold.ritualSitesG,
+			taxBonus: theGold.theItemsGold.taxBonus,
+			perProvBonus: theGold.theItemsGold.perProvBonus,
+			taxBonusCapG: theWages.theCeiling,
+			taxBonusCutG: theGold.theItemsGold.cut,
+			neutralTradeBonus: theGold.neutralTradeBonus,
+			sdGrand: theGold.sdGrand,
+			enslaveReduction: theGold.enslaveReduction,
+			embargoReduction: theGold.embargoReduction,
 			embargoedUntil: isARealmUnderAnEmbargo(player, _nextTurn) ? player._embargoedUntil : void 0,
-			cutpurseG,
-			championG,
-			castellanG,
-			consecG: _consecG,
+			cutpurseG: theGold.cutpurseG,
+			championG: theGold.championG,
+			castellanG: theGold.castellanG,
+			consecG: theGold.consecG,
 			hostLeaderG,
 			heroWageDisc,
 			orcSpoilsG,
@@ -51566,7 +51631,7 @@ function buildTurnReport(view, itsLines = null) {
 			})),
 			theTurnsAWildHuntServesBeyondThisOne: theTurnsAWildHuntServesBeyondThisOne(player),
 			itsDruidicWonderHalvesItsBeastsWages: view.books.wonderBlesses.Druidic,
-			theHalfGoldsCarriedOnItsOwnGround: doesARealmsAlignmentCutTheWageOfACompanyOnItsOwnGround(player.alignment) ? _shieldFracR : null,
+			theHalfGoldsCarriedOnItsOwnGround: doesARealmsAlignmentCutTheWageOfACompanyOnItsOwnGround(player.alignment) ? theWages.theHalfGoldsCarried : null,
 			theUpkeepDiscoveriesCutsAndTheirRoom,
 			theHeroWageDiscoveriesCutsAndTheirRoom: theHeroWageDiscoveriesCutsCeilingsAndRoom.theCuts,
 			theHeroWageDiscoveriesCeilingsAndTheirRoom: theHeroWageDiscoveriesCutsCeilingsAndRoom.theCeilings,
@@ -51809,7 +51874,7 @@ function buildTurnReport(view, itsLines = null) {
 		orderPrices: (() => {
 			const unitWage = {};
 			Object.keys(ARMY_COST_MASTER).forEach((t) => {
-				unitWage[t] = discUpkeepWage(player, { type: t }, thePriceOfACompanyOfAType(t), /* @__PURE__ */ new Map(), _taxCapR);
+				unitWage[t] = discUpkeepWage(player, { type: t }, thePriceOfACompanyOfAType(t), /* @__PURE__ */ new Map(), theWages.theCeiling);
 			});
 			return {
 				unitWage,
@@ -52257,7 +52322,7 @@ function provinceOrderDataOf(view, availableHeroesByProv) {
 			armyTypes: (p.armyTypes ?? []).filter((at) => !(PRIMAL_SEA_NAMES.has(at) && p.terrain !== "sea")).map((at) => ({
 				type: at,
 				cost: isARealmUnderAnEmbargo(view.me, view.turn) ? thePriceOfACompanyUnderAnEmbargo(realmRecruitCost(view.me, at, thePriceOfACompanyOfAType(at)), at) : realmRecruitCost(view.me, at, thePriceOfACompanyOfAType(at)),
-				maxPerTurn: twoATurn(at) || isHome ? 2 : 1,
+				maxPerTurn: theMostOfATypeAProvinceRaisesInATurn(at, isHome === true),
 				...garrisonMoveRate({
 					type: at,
 					race: theRaceARecruitedCompanyTakes(at, p.race)
@@ -52315,7 +52380,7 @@ function theTerrorARealmSees(view, worldMeta, ownedProvinces, intel) {
 	});
 	(evil ? view.provinces : []).filter((p) => p && p.seen.visited && !p.seen.owned).forEach((p) => {
 		const t = _tr(p.id);
-		if (t) intel.push(`${String(p.name)}: 💀 Terror ${String(t.pct)}% (${String(t.stacks)} stack${t.stacks !== 1 ? "s" : ""}${t.byYou ? ", your own" : ""}) — its defenders fight at −${String(t.pct)}% against ${t.byYou ? "you and your" : "its realm and its"} allies, each stack for three turns, or until it changes hands.`);
+		if (t) intel.push(`${String(p.name)}: 💀 Terror ${String(t.pct)}% (${String(t.stacks)} stack${t.stacks !== 1 ? "s" : ""}${t.byYou ? ", your own" : ""}) — its defenders fight at −${String(t.pct)}% against ${t.byYou ? "you and your allies, each stack for three turns, or until it changes hands" : "its realm and its allies; all of it goes if the province changes hands"}.`);
 	});
 }
 function withWhatItsLinesShow(report, view, itsLines) {
@@ -52432,12 +52497,10 @@ function aFeatureOfAnOlderSaveMended(f) {
 	delete f._clearGold;
 	f._hoardGoldOrig ??= featureTreasure({ treasure: f.treasure });
 }
-/** 7: an item's lore, race and slot as today's readers work them out. */
+/** 7: an item's lore and slot as today's readers work them out. */
 function anItemOfAnOlderSaveMended(it) {
 	if (!it) return;
 	if (typeof it.lore !== "string") it.lore = itemLore(it);
-	const race = itemRaceOf(it);
-	if (race && race !== it.race) it.race = race;
 	if (typeof it.slot !== "string") return;
 	const slot = itemSlot(it);
 	if (slot !== null && slot !== it.slot) it.slot = slot;
@@ -57823,6 +57886,15 @@ function record(keyType, valueType, params) {
 		...normalizeParams(params)
 	});
 }
+function partialRecord(keyType, valueType, params) {
+	return new ZodRecord({
+		type: "record",
+		keyType,
+		valueType,
+		...normalizeParams(params),
+		partial: true
+	});
+}
 var ZodEnum = /*@__PURE__*/ $constructor("ZodEnum", (inst, def) => {
 	$ZodEnum.init(inst, def);
 	ZodType.init(inst, def);
@@ -58175,6 +58247,13 @@ var FailStreakSchema = object({
 	turn: number(),
 	n: number()
 });
+/** The practices a hero failed in a turn, counted skill by skill (R-572). A save from before that count holds `n`, one
+*  number for every skill, of a turn already over: nothing reads it, and his next practice writes the record anew. */
+var PracticeFailStreakSchema = object({
+	turn: number(),
+	bySkill: partialRecord(string(), number()).optional(),
+	n: number().optional()
+});
 var BotIntelHeroSchema = object({
 	turn: number(),
 	provId: number(),
@@ -58254,7 +58333,7 @@ var CharacterSchema = object({
 	_sgPending: _null().optional(),
 	_xpFirstEntry: array(number()).optional(),
 	_phantoms: array(unknown()).optional(),
-	_practiceFailStreak: FailStreakSchema.optional(),
+	_practiceFailStreak: PracticeFailStreakSchema.optional(),
 	_botRole2: string().optional(),
 	_botRole: string().optional(),
 	_defend: object({
@@ -58697,6 +58776,7 @@ var RealmSchema = object({
 	})).optional(),
 	conceded: boolean().optional(),
 	concededTurn: number().optional(),
+	leftTheWorldOnTurn: number().optional(),
 	_spiedOnThisTurn: array(object({
 		provId: number(),
 		provName: string(),
@@ -58920,7 +59000,8 @@ var GameStateSchema = object({
 	_itemDeliveries: array(object({
 		toId: CharacterIdSchema,
 		items: array(ItemSchema),
-		fromName: string().optional()
+		fromName: string().optional(),
+		fromPlayer: RealmIndexSchema.optional()
 	})).optional(),
 	reckoningDecaySteps: number().optional(),
 	reckoning: object({
@@ -59208,7 +59289,7 @@ function upgradeGameState(save) {
 	refuseASaveFromANewerBuild(save);
 	migrateMaxHpV2(save);
 	everyRealmWithoutAHomeGivenOne(save);
-	backfillHomeRosters(save);
+	giveACoastalHomeItsMissingFleet(save);
 	retireCorsairPools(save);
 	retireDiscoveries(save);
 	migrateLegacyUnitNames(save);
@@ -60453,22 +60534,21 @@ async function forgetDeletedGames() {
 }
 // src/engine/turn/log-line-helpers.ts
 var telSpell = (turnContext, ch, spell, school, lvl, chance, roll, ctx) => {
-	try {
-		if (ch?.player != null) recordForTheStatistics(turnContext, {
-			kind: "a spell worked in a battle or a duel, for the statistics",
-			record: {
-				ph: turnContext._logCtx.phase ?? turnContext._currentPhase,
-				pi: ch.player,
-				charId: ch.id,
-				spell,
-				school,
-				lvl,
-				chance,
-				ok: roll <= chance,
-				ctx
-			}
-		});
-	} catch (_te) {}
+	const pi = ch?.player;
+	if (ch && pi != null) recordForTheStatistics(turnContext, () => ({
+		kind: "a spell worked in a battle or a duel, for the statistics",
+		record: {
+			ph: turnContext._logCtx.phase ?? turnContext._currentPhase,
+			pi,
+			charId: ch.id,
+			spell,
+			school,
+			lvl,
+			chance,
+			ok: roll <= chance,
+			ctx
+		}
+	}));
 };
 function noteSilentHeroes(turnContext, ph, startLoc) {
 	const { turnLog, battleCommanders } = turnContext;
@@ -60800,7 +60880,8 @@ function buildGameRecords(gameId, gameRow, players, resultsAsHanded, eventsAsHan
 				who: ch ? theField$1(ch, "name") : null
 			};
 		});
-	} catch {
+	} catch (e) {
+		console.warn("the Hall of Fame: the titles' standings were not recorded:", e);
 		titleTop = null;
 	}
 	const titlesByPi = {};
@@ -61178,6 +61259,7 @@ async function writeGameRecord(gameId, opts) {
 		renderLeaderboardBanner();
 		return true;
 	} catch (e) {
+		console.warn("the Hall of Fame: the game's record was not written:", e);
 		_kcLbLastErr = String(theMessageOrTheValueCaught(e));
 		return false;
 	}
@@ -61444,9 +61526,30 @@ async function writeTurnTelemetry(gs, gameRow, players, tel, turn) {
 				players,
 				gs
 			});
-		} catch {}
+		} catch (e) {
+			console.warn("the Hall of Fame: the game's record was not written:", e);
+		}
 	}
 	return true;
+}
+// src/engine/heroes/a-hero-leaves-his-realms-service-and-wanders.ts
+/** A hero leaves the realm he serves, where he stands: a wandering hero of no realm's. */
+function aHeroLeavesHisRealmsServiceAndWanders(turnContext, hero) {
+	const { G } = turnContext;
+	const hisRealm = hero.player;
+	const itsRecord = hisRealm == null ? void 0 : G.players[hisRealm];
+	if (itsRecord) itsRecord.heroes = (asItsGuardReadsIt(itsRecord.heroes) ?? []).filter((id) => id !== hero.id);
+	noteServedRealm(hero, hisRealm);
+	delete hero.captive;
+	hero.player = null;
+	hero._isNeutralGuard = false;
+	delete hero._isHeir;
+	delete hero.hiredInPhase;
+	hero._releasedTurn = G.turn;
+	if (hisRealm != null) hero._releasedBy = hisRealm;
+	delete hero._hireAlignWage;
+	delete hero._paysDoubleTo;
+	hero.pay = theWageOfAHeroInService(KC_A_HEROS_WAGE_IN_SERVICE.theAllegianceOfAHeroNeverHired, hero);
 }
 // src/engine/heroes/ransom-a-captive-paid-for-freed-or-released.ts
 /** Whether a realm has fallen (R-405): out of the game (eliminated), not a realm left with no land for a phase. */
@@ -61482,17 +61585,19 @@ function aCaptiveGoesHome(turnContext, captive, there) {
 	const hisOrders = G.turnOrders[String(captive.id)];
 	if (hisOrders) hisOrders.fill(null);
 }
-/** Where a captive is released (R-405, R-407): where he stands; with his captor at sea, ashore on the land nearest him
+/** The land nearest a province, where those at sea come ashore: the province itself on land; at sea, the land nearest it
 *  over the sea (the map's neighbours, the nearest ring, ties to the lowest id). */
-function whereACaptiveIsReleased(turnContext, captive) {
+function theNearestLandTo(turnContext, province) {
 	const { G } = turnContext;
-	const here = G.world.provinces[captive.location];
-	if (here?.terrain !== "sea") return captive.location;
+	const here = G.world.provinces[province];
+	if (here?.terrain !== "sea") return province;
 	return theProvinceOfARealmNearestOverLand(here.id, (id) => (G.world.provinces[id]?.terrain ?? "sea") !== "sea", (id) => {
 		const p = G.world.provinces[id];
 		return p?.terrain === "sea" ? getNeighborsP(p, G.world.cols, G.world.rows, G.world.provinces).map((n) => n.id) : [];
-	}) ?? captive.location;
+	}) ?? province;
 }
+/** Where a captive is released (R-405, R-407): where he stands; with his captor at sea, ashore on the nearest land. */
+var whereACaptiveIsReleased = (turnContext, captive) => theNearestLandTo(turnContext, captive.location);
 /** A captive released where he stands (ashore when at sea), a wandering hero anyone may hire (Release Hero's way): he
 *  leaves his realm's service and its list, his wage is a wanderer's. */
 function aCaptiveIsReleasedWhereHeStands(turnContext, captive) {
@@ -61502,20 +61607,7 @@ function aCaptiveIsReleasedWhereHeStands(turnContext, captive) {
 		captive.location = there.id;
 		captive.locationName = there.name;
 	}
-	const hisRealm = captive.player;
-	const itsRecord = hisRealm == null ? void 0 : G.players[hisRealm];
-	if (itsRecord) itsRecord.heroes = (asItsGuardReadsIt(itsRecord.heroes) ?? []).filter((id) => id !== captive.id);
-	noteServedRealm(captive, hisRealm);
-	delete captive.captive;
-	captive.player = null;
-	captive._isNeutralGuard = false;
-	delete captive._isHeir;
-	delete captive.hiredInPhase;
-	captive._releasedTurn = G.turn;
-	if (hisRealm != null) captive._releasedBy = hisRealm;
-	delete captive._hireAlignWage;
-	delete captive._paysDoubleTo;
-	captive.pay = theWageOfAHeroInService(KC_A_HEROS_WAGE_IN_SERVICE.theAllegianceOfAHeroNeverHired, captive);
+	aHeroLeavesHisRealmsServiceAndWanders(turnContext, captive);
 }
 /** The audience of a ransom's line: his realm and his captor's. */
 var bothRealms = (captive) => {
@@ -61693,19 +61785,34 @@ var BOT_SCHOOLS = [
 	"illusory",
 	"necromancy"
 ];
+// src/engine/bots/the-name-of-a-spell-by-its-slug.ts
+var THE_NAME_OF_EACH_SLUG = new Map([...Object.entries(SPELL_EFFECTS_THE_REGISTRY_HOLDS), ...Object.entries(ACTION_SPELLS_THE_REGISTRY_HOLDS_NO_EFFECT_FOR)].map(([slug, row]) => [slug, row.name]));
+/** The name SPELL_DEFS_P keys the spell by (the name an order's `target` and a save hold), for the slug the content
+*  gives it. Throws for a slug the content doesn't hold. */
+function theNameOfTheSpell(slug) {
+	const name = THE_NAME_OF_EACH_SLUG.get(slug);
+	if (name === void 0) throw new Error(`The content holds no spell with the slug "${slug}".`);
+	return name;
+}
 // src/engine/bots/the-king-a-computer-mage-hides-with-invisibility.ts
 /** The king the mage `c` hides with Invisibility (R-481): his realm's living king standing with him, not held captive
 *  (his companion, R-268), whom it would hide now (he leads no armies, and no Invisibility hides him already this turn).
 *  None where a march comes before the cast among `theOrdersBeforeTheCast` (the mage has left the king's side by then),
-*  where `c` is the king himself, or where there is no such king. */
+*  where the king's own written plan marches him away in a phase before the cast's (one of its own phase resolves after
+*  the cast), where another hero of the realm already hides him in the plans written so far this turn (a second cast
+*  would be wasted), where `c` is the king himself, or where there is no such king. */
 function theKingAComputerMageHidesWithInvisibility(input, c, theOrdersBeforeTheCast) {
-	const aMarch = [THE_HERO_ORDERS.move.key, THE_HERO_ORDERS.forced_march.key];
-	if (theOrdersBeforeTheCast.some((o) => aMarch.includes(o?.action))) return null;
+	const itMarches = (o) => o?.action === THE_HERO_ORDERS.move.key || o?.action === THE_HERO_ORDERS.forced_march.key;
+	if (theOrdersBeforeTheCast.some(itMarches)) return null;
 	const theKing = theCompanionsOfAHero(c, input.heroes(), void 0).find((h) => h.isKing && h.player === c.player);
 	if (!theKing || !invisibilityWouldHideTheHeroNow(theKing)) return null;
 	if (theHerosInvisibilityHidesHimNow(theKing, input.turn)) return null;
+	if ((input.door.theOrdersOf(theKing.id) ?? []).slice(0, theOrdersBeforeTheCast.length).some(itMarches)) return null;
+	if (input.heroes().some((h) => h.id !== c.id && (input.door.theOrdersOf(h.id) ?? []).some((o) => itHidesTheKing(o, theKing)))) return null;
 	return theKing;
 }
+/** Whether an order is a Cast Invisibility that names the king: its mark is his id (as an order a mage gives below). */
+var itHidesTheKing = (o, theKing) => o?.action === THE_HERO_ORDERS.cast_spell.key && o.target === theNameOfTheSpell("invisibility") && o.extra === String(theKing.id);
 /** The Cast Invisibility order a computer mage gives (R-481): on his king where theKingAComputerMageHidesWithInvisibility
 *  names one, else on himself (an empty mark), with the order's description. */
 function theCastOfInvisibilityAComputerMageGives(theKing, theSpellsName, desc) {
@@ -61716,151 +61823,6 @@ function theCastOfInvisibilityAComputerMageGives(theKing, theSpellsName, desc) {
 		desc: theKing ? `${desc}, on ${theKing.name}` : desc
 	};
 }
-// src/engine/bots/the-gold-and-the-wages-a-computer-realm-forecasts-for-early-winter-as-its-report-does.ts
-/** Whether the realm's view shows a hero of its own holding the minor title, while the titles are public and their
-*  perks on (as the turn gives no holder otherwise). */
-function theMinorTitlesItsHeroesHold(view) {
-	if (!view.titles.public || !theTitlePerksAreOn()) return () => false;
-	const theHolders = view.titles.minor ?? {};
-	const itsHeroes = view.ownHeroes.filter((c) => c.player === view.realm && c.alive);
-	return (theTitle) => {
-		const h = theHolders[theTitle];
-		return !!h && itsHeroes.some((c) => c.id === h.charId);
-	};
-}
-/** The gold the realm's next Early Winter brings it, as its report's Tax Income box forecasts it: each province's tax
-*  after its lasting marks, the discoveries' and the Wonder's, the items', the interest, Taxation Records, Neutral's
-*  Markets, the minor titles', the Thief's, the gifts of friendship, the Tribute of Fear, the Grave Goods, the Healers'
-*  fees and the ritual sites' gold, less an Embargo's cut. */
-function theGoldARealmsNextEarlyWinterBringsAsItsReportForecastsIt(view) {
-	const player = view.me;
-	const playerIndex = view.realm;
-	if (player._eliminated) return 0;
-	const theCap = taxBonusCap(view.books.baseTax);
-	const theTurn = view.turn || 0;
-	const provTaxIncome = (asItsGuardReadsIt(player.provinces) ?? []).reduce((s, pid, i) => {
-		const pv = view.provinces[pid];
-		if (!pv) return s;
-		let t = Number(pv.tax) || 0;
-		if (isConsecrated(player, pv.id)) t = theTaxOfAProvinceOnConsecratedGround({ theTax: t });
-		t = theTaxOfAProvinceWhileAMarkLasts({
-			theTax: t,
-			itStillResentsItsEnslavement: theEnslavedProvinceStillPaysLess(pv, theTurn)
-		});
-		t += Number(view.books.discoveryTaxGoldOfEachOfItsProvinces[i]);
-		t = theTaxOfAProvinceFromTheRealmsWonder({
-			theTax: t,
-			itKeepsAGarrison: (pv.garrison ?? []).length > 0,
-			theFreeCityCharterStands: () => view.books.wonderBlesses.Good
-		});
-		return s + theTaxOfAProvinceOnBlightedLand({
-			theTax: t,
-			isItBlighted: !!pv.blighted
-		});
-	}, 0);
-	const itsHeroes = view.ownHeroes.filter((c) => c.player === playerIndex && c.alive);
-	const theHeroesItems = theTaxTheHeroesItemsAdd(itsHeroes.map((c) => activeItems(c)));
-	const theItemsGold = capItemTaxGold(itsHeroes.reduce((s, c) => s + (c.taxBonus || 0), 0) + theHeroesItems.theGold, theHeroesItems.theGoldForEachProvince ? view.books.provincesItHoldsByTheirRecord * theHeroesItems.theGoldForEachProvince : 0, theCap);
-	const theInterest = whatARealmsDiscoveriesEarnInInterest(player, {
-		theTreasury: player.gold || 0,
-		theCeiling: theCap
-	});
-	const theRecords = doARealmsDiscoveriesAddToTheRealmsTax(player) ? taxRecordsGold(provTaxIncome, theCap) : 0;
-	const theEmbargosCut = isARealmUnderAnEmbargo(player, theTurn) ? theTaxAnEmbargoCuts(provTaxIncome) : 0;
-	const heHoldsIt = theMinorTitlesItsHeroesHold(view);
-	const theTitlesGold = theGoldAHerosMinorTitlesAddBeyondTheTax({
-		heHoldsATitleThatGivesIt: (theGold) => heHoldsAMinorTitleThatGivesHisRealmTheGold(theGold, heHoldsIt),
-		theProvincesHisRealmHolds: () => view.books.provincesItHoldsByTheirRecord
-	}).reduce((s, [, g]) => s + g, 0);
-	const theThiefsGold = itsHeroes.reduce((s, c) => s + theGoldAHerosMasteriesAddBeyondTheTax({ heHoldsTheThiefNetwork: perkTier(c, "thief") > 0 }), 0);
-	const theGifts = view.realms.reduce((sum, r) => {
-		if (r.index === playerIndex || r.eliminated || r.relation !== THE_STATES_TWO_REALMS_STAND_IN.allied) return sum;
-		if (r.theFirstTurnOfItsAlliance == null) return sum;
-		if (!doAlliesOfTheseAlignmentsExchangeGiftsOfFriendship(player.alignment, r.alignment)) return sum;
-		return sum + theGiftOfFriendshipInTheTurn(view.turn, r.theFirstTurnOfItsAlliance);
-	}, 0);
-	const theTribute = !doesARealmOfThisAlignmentTakeTheTributeOfFear(player.alignment) ? 0 : theTributeOfFearARealmTakes(playerIndex, view.provinces.map((pv) => ({
-		id: pv.id,
-		_terrorStacks: pv.terror?._terrorStacks,
-		_terrorisedBy: pv.terror?._terrorisedBy,
-		owner: pv.seen.owned ? playerIndex : null
-	}))).theGold;
-	const theGraveGoods = theGraveGoodsARealmTakes(playerIndex, player.alignment, view.provinces.map((pv) => ({
-		id: pv.id,
-		owner: pv.seen.owned ? playerIndex : null
-	})), (id) => !!view.provinces[id]?.blighted).theGold;
-	const theHealersFees = itsHeroes.reduce((theFees, c) => {
-		const pv = view.provinces[c.location];
-		return theFees + (pv ? theHealersFeeAHeroEarns(player.alignment, theTrainedLevelAMasteryReads(c, "druid"), {
-			terrain: pv.terrain,
-			race: pv.race,
-			isItConsecrated: !!pv.consecrated,
-			isItUnderTerror: !!pv.terrorLingersWhereItsHeroStands,
-			isItBlighted: !!pv.blighted
-		}) : 0);
-	}, 0);
-	return theGoldARealmsWokenRitualSitesPayIt(view.provinces.map((pv) => ({ features: pv.features })), playerIndex).theGold + theHealersFees + theGifts + theTribute + theGraveGoods + provTaxIncome + theItemsGold.taxBonus + theItemsGold.perProvBonus + theInterest + neutralTradeGold(player, provTaxIncome) + theRecords + theTitlesGold + theThiefsGold - theEmbargosCut;
-}
-/** The wages the realm's next Early Winter charges it for its companies and its heroes as they stand, as its report
-*  forecasts them: each company's wage after its leader's Druid half (or The Wood Provides), its realm's own ground
-*  (Shield of the Realm) and the upkeep discoveries, less the Host-Leader's cut; each hero's pay after the hero-wage
-*  discoveries (its king and a captive draw none). */
-function theWagesARealmsNextEarlyWinterChargesAsItsReportForecastsThem(view) {
-	const player = view.me;
-	const playerIndex = view.realm;
-	const theCap = taxBonusCap(view.books.baseTax);
-	const itsHeroes = view.ownHeroes.filter((c) => c.player === playerIndex && c.alive);
-	const itsGarrisons = view.books.unitsGarrisonedInTheProvincesItHolds;
-	const theHalvedBeasts = /* @__PURE__ */ new Set();
-	itsHeroes.forEach((ch) => {
-		const hisCompanies = asItsGuardReadsIt(ch.armies) ?? [];
-		if (aLeadersBeastsPayHalfWages(theDruidMasteryTierOf(ch, player.alignment) > 0, () => view.books.wonderBlesses.Druidic)) hisCompanies.forEach((a) => {
-			if (aCompanyIsABeastADruidHalves(a.type)) theHalvedBeasts.add(a);
-		});
-		const theGroundHeStandsOn = view.provinces[ch.location]?.terrain;
-		hisCompanies.forEach((a) => {
-			if (doesTheWoodProvideForACompany(player.alignment, theGroundHeStandsOn, a.type)) theHalvedBeasts.add(a);
-		});
-	});
-	const onItsOwnGround = new Set(itsGarrisons);
-	let theHalfGoldsCarried = 0;
-	const theUpkeepDiscoveriesSoFar = /* @__PURE__ */ new Map();
-	const theWageEachPays = /* @__PURE__ */ new Map();
-	let theCompanyWages = [...itsHeroes.flatMap((c) => asItsGuardReadsIt(c.armies) ?? []), ...itsGarrisons].reduce((s, a) => {
-		if (aCompanyDrawsNoWage(a)) {
-			theWageEachPays.set(a, 0);
-			return s;
-		}
-		if (a._isSkeletal) {
-			theWageEachPays.set(a, theWageOfACompany(a));
-			return s + theWageOfACompany(a);
-		}
-		let w = theWageOfACompanyUnderItsLeader({
-			theWage: thePriceOfACompanyOfAType(a.type),
-			itIsABeastADruidHalves: theHalvedBeasts.has(a)
-		});
-		if (onItsOwnGround.has(a)) {
-			const theCut = theWageOfACompanyOnItsRealmsOwnGround(player.alignment, {
-				theWage: w,
-				theHalfGoldsCarried
-			});
-			w = theCut.theWage;
-			theHalfGoldsCarried = theCut.theHalfGoldsCarried;
-		}
-		w = discUpkeepWage(player, a, w, theUpkeepDiscoveriesSoFar, theCap);
-		theWageEachPays.set(a, w);
-		return s + w;
-	}, 0);
-	const heHoldsIt = theMinorTitlesItsHeroesHold(view);
-	const theHostLeader = itsHeroes.find((c) => aHerosTitlesCutHisRealmsCompanyWages((theTitle) => heHoldsIt(theTitle) && view.titles.minor?.[theTitle]?.charId === c.id));
-	if (theHostLeader) theCompanyWages = theCompanyWagesUnderTheHostLeader({
-		theCompanyWages,
-		theWagesOfTheCompaniesHeSavesOn: theWagesOfTheCompaniesTheHostLeaderSavesOn(asItsGuardReadsIt(theHostLeader.armies) ?? [], (a) => theWageEachPays.get(a) ?? 0)
-	}).theWagesLeft;
-	const theHeroWageDiscoveriesSoFar = /* @__PURE__ */ new Map();
-	const theHeroWages = itsHeroes.filter((c) => !c.isKing && !isAHeroHeldCaptive(c)).reduce((s, h) => s + discHeroWage(player, h, h.pay || 0, theHeroWageDiscoveriesSoFar, theCap), 0);
-	return theCompanyWages + theHeroWages;
-}
 // src/engine/bots/specialist-skills.ts
 var BOT_SPECIALIST_SKILLS = {
 	scholar: "sage",
@@ -61870,6 +61832,53 @@ var BOT_SPECIALIST_SKILLS = {
 	slayer: "melee",
 	mage: "magic"
 };
+// src/engine/bots/the-barrows-an-undead-realm-makes-for-first-and-looks-for-in-its-own-land.ts
+/** Whether the realm is of the creed that raises the dead: the one that may blight land and bind bones. */
+var isItsCreedTheOneOfTheDead = (input) => aRealmOfThisCreedMayGiveTheAlignmentOrder(THE_ALIGNMENT_ORDERS["bind-the-bones"], input.realm()?.alignment);
+/** Whether the realm's map shows a barrow there. */
+var doesItsMapShowABarrowIn = (input, id) => (input.view().provinces[id]?.features ?? []).some((f) => !!f.barrow);
+/** The worth of land that lies the provinces given from a barrow. */
+function theWorthOfLandOnTheWay(provinces) {
+	const theWeights = THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.creedOrders;
+	return theWeights.theWorthOfLandOnTheWayToABarrow - provinces * theWeights.whatEachProvinceToABarrowTakesOffThatWorth;
+}
+/** How many provinces each province lies from the nearest barrow the realm's map shows and it doesn't hold, across any
+*  land its map shows, as far as such a barrow draws a host. Worked out once a turn: the view is the turn's own. */
+var theStepsToABarrow = /* @__PURE__ */ new WeakMap();
+function theStepsFromTheNearestBarrowItDoesNotHold(input) {
+	const { provinces, sight } = input.view();
+	const kept = theStepsToABarrow.get(provinces);
+	if (kept) return kept;
+	const steps = /* @__PURE__ */ new Map();
+	let edge = provinces.flatMap((p) => !sight.owned.has(p.id) && doesItsMapShowABarrowIn(input, p.id) ? [p.id] : []);
+	edge.forEach((id) => steps.set(id, 0));
+	for (let d = 1; edge.length && theWorthOfLandOnTheWay(d) > 0; d++) {
+		const next = [];
+		for (const id of edge) {
+			const P = botTheProvinceOnTheMap(input, id);
+			for (let i = 0; P && i < 6; i++) {
+				const N = botTheNeighbourOnTheMap(input, P, i);
+				if (!N || steps.has(N.id) || provinces[N.id]?.terrain === "sea") continue;
+				steps.set(N.id, d);
+				next.push(N.id);
+			}
+		}
+		edge = next;
+	}
+	theStepsToABarrow.set(provinces, steps);
+	return steps;
+}
+/** What a province adds to its score as a target of an Undead realm's host: a barrow's worth where one lies, less with
+*  each province from it to the nearest; nothing for another creed, or far from any. */
+function theWorthOfGoingTowardsABarrow(input, id) {
+	if (!isItsCreedTheOneOfTheDead(input)) return 0;
+	const steps = theStepsFromTheNearestBarrowItDoesNotHold(input).get(id);
+	if (steps === void 0) return 0;
+	return steps === 0 ? THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.creedOrders.theWorthOfABarrowToAnUndeadHost : theWorthOfLandOnTheWay(steps);
+}
+/** What unexplored land adds to its score for an Undead realm's scout: its own land may hold a barrow it has not
+*  found, which gives it nothing until it is. */
+var theWorthOfLookingForABarrowInItsOwnLand = (input) => isItsCreedTheOneOfTheDead(input) ? THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.creedOrders.theWorthOfItsOwnUnexploredLandToAnUndeadRealmsScout : 0;
 // src/engine/rules-on-plain-values/where-a-column-may-step-the-ground-a-neutral-realms-border-and-ships-over-land.ts
 function canEnterTerrain(c, terrain, seaCap) {
 	if (terrain === "sea") return seaCap === "all" || seaCap === "sea";
@@ -61916,7 +61925,7 @@ function creditBattle(turnContext, atkChar, defChar, battle, prov) {
 	const { G } = turnContext;
 	if (!atkChar || !battle || atkChar.player == null) return;
 	{
-		const _dp = defChar ? defChar.player : prov && prov.owner != null ? prov.owner : null;
+		const _dp = defChar ? defChar.player : prov?.owner ?? null;
 		if (_dp != null && _dp !== atkChar.player) noteRealmBattle(G, prov ? prov.id : null, atkChar.player, _dp, !!battle.won, battle.atkLost, battle.defLost);
 	}
 	if (prov) {
@@ -61942,10 +61951,10 @@ function creditBattle(turnContext, atkChar, defChar, battle, prov) {
 			s: side.strength
 		});
 	}
-	if (atkChar.alive === false) return;
-	const bucket = theDeedsABattlesMeritIsCreditedTo(prov && prov.terrain === "sea" ? "at sea" : "on land");
-	const atkLost = battle.atkLost || 0, defLost = battle.defLost || 0;
-	const defCmdr = defChar && defChar.player != null ? defChar : null;
+	if (!atkChar.alive) return;
+	const bucket = theDeedsABattlesMeritIsCreditedTo(prov?.terrain === "sea" ? "at sea" : "on land");
+	const atkLost = battle.atkLost ?? 0, defLost = battle.defLost ?? 0;
+	const defCmdr = defChar?.player != null ? defChar : null;
 	if (battle.won) {
 		TM(atkChar)[bucket] += defLost;
 		if (defCmdr) TM(defCmdr)[bucket] -= defLost;
@@ -61954,11 +61963,13 @@ function creditBattle(turnContext, atkChar, defChar, battle, prov) {
 		TM(atkChar)[bucket] -= atkLost;
 	}
 	const victor = battle.won ? atkChar : defCmdr;
-	if (victor && victor.alive !== false) (victor.armies || []).forEach((a) => creditBeastUnit(TM(victor), a, 1));
+	if (victor?.alive) (asItsGuardReadsIt(victor.armies) ?? []).forEach((a) => {
+		creditBeastUnit(TM(victor), a, 1);
+	});
 }
 function charMinor(turnContext, c, key) {
 	const { G } = turnContext;
-	return !!(c && G._minorHolders && G._minorHolders[key] && G._minorHolders[key].charId === c.id);
+	return c != null && G._minorHolders?.[key]?.charId === c.id;
 }
 // src/engine/rules-on-plain-values/the-order-the-heroes-act-in-a-phase-and-who-must-act-first.ts
 /** A hero's initiative (AK [3.0]): his skills added up, his March counted three times. */
@@ -62286,15 +62297,6 @@ function aHerosRatingAgainstALairAsTheHuntingRumoursSaveIt(c) {
 	const each = WHAT_EACH_LEVEL_OF_A_SKILL_ADDS_TO_A_HEROS_RATING_AGAINST_A_LAIR;
 	return c.maxHp + (Number(sk.melee) || 0) * each.melee + (Number(sk.tactical) || 0) * each.tactical + (Number(sk.archery) || 0) * each.archery + ((Number(sk.elemental) || 0) + (Number(sk.necromancy) || 0) + (Number(sk.psychic) || 0)) * each.elementalNecromancyAndPsychic + (asItsGuardReadsIt(c.items) ?? []).length;
 }
-// src/engine/bots/the-name-of-a-spell-by-its-slug.ts
-var THE_NAME_OF_EACH_SLUG = new Map([...Object.entries(SPELL_EFFECTS_THE_REGISTRY_HOLDS), ...Object.entries(ACTION_SPELLS_THE_REGISTRY_HOLDS_NO_EFFECT_FOR)].map(([slug, row]) => [slug, row.name]));
-/** The name SPELL_DEFS_P keys the spell by (the name an order's `target` and a save hold), for the slug the content
-*  gives it. Throws for a slug the content doesn't hold. */
-function theNameOfTheSpell(slug) {
-	const name = THE_NAME_OF_EACH_SLUG.get(slug);
-	if (name === void 0) throw new Error(`The content holds no spell with the slug "${slug}".`);
-	return name;
-}
 // src/engine/bots/strategy.ts
 var theGeneralship = THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.strategyGeneralship;
 var theRoles = THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.strategyRoles;
@@ -62376,17 +62378,21 @@ function botGeneralship(c) {
 	const grudge = n ? a.filter((x) => asItsGuardReadsIt(x) && RIV[x.race] === c.race).length / n : 0;
 	return (Number(s.tactical) || 0) * theGeneralship.whatEachLevelOfTacticalIsWorthInAGeneral + (Number(s.march) || 0) * theGeneralship.whatEachLevelOfMarchIsWorthInAGeneral + (Number(s.melee) || 0) + (Number(s.archery) || 0) + Math.min(theGeneralship.theMostUnitsThatCountTowardAGeneralsWorth, n) + (n >= theRoles.theUnitsAHeroLeadsFromWhichHisHostKeepsItsOwnCommander ? theGeneralship.theFlatBonusAHostOfThatSizeGivesItsGeneral : 0) + Math.round(kin * theGeneralship.theTimesTheShareOfUnitsOfAGeneralsOwnRaceCountsInHisWorth - grudge * theGeneralship.theTimesTheShareOfUnitsOfARivalRaceCountsAgainstAGeneralsWorth);
 }
-/** The hero who commands a realm's second host once its king leads enough companies, or raises it (R-414): of
-*  those free to command, the one who leads the most companies, the best general of two who lead as many. The admiral,
-*  the flying general, a defender and a hero whose vow forbids him companies are not free. None before then. */
-function theCommanderOfTheSecondHost(all) {
+/** The hero who commands a realm's second host once its king leads enough companies (fewer for an Undead king: R-567), or
+*  raises it (R-414): of those free to command, the one who leads the most companies, the best general of two who lead
+*  as many; for an Undead realm, a hero who can raise the dead before any who can't. The admiral, the flying general, a
+*  defender and a hero whose vow forbids him companies are not free. None before then. */
+function theCommanderOfTheSecondHost(input, all) {
+	const isItOfTheDead = isItsCreedTheOneOfTheDead(input);
+	const theKingLeadsEnough = isItOfTheDead ? THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.creedOrders.theCompaniesAnUndeadKingLeadsFromWhichASecondHostIsRaised : theRoles.theUnitsAKingLeadsFromWhichASecondHostIsRaised;
+	const raisesTheDead = (c) => isItOfTheDead && (Number(asItsGuardReadsIt(c.skills)?.necromancy) || 0) > 0 ? 1 : 0;
 	const howManyHeLeads = (c) => (asItsGuardReadsIt(c.armies) ?? []).length;
-	if (!all.some((c) => c.isKing && howManyHeLeads(c) >= theRoles.theUnitsAKingLeadsFromWhichASecondHostIsRaised)) return null;
+	if (!all.some((c) => c.isKing && howManyHeLeads(c) >= theKingLeadsEnough)) return null;
 	return all.filter((c) => !c.isKing && ![
 		"admiral",
 		"skygeneral",
 		"defender"
-	].includes(c._botRole ?? "") && theVowWhoseBondForbidsAHeroToLeadCompanies(c) === null).sort((a, b) => howManyHeLeads(b) - howManyHeLeads(a) || botGeneralship(b) - botGeneralship(a))[0] ?? null;
+	].includes(c._botRole ?? "") && theVowWhoseBondForbidsAHeroToLeadCompanies(c) === null).sort((a, b) => raisesTheDead(b) - raisesTheDead(a) || howManyHeLeads(b) - howManyHeLeads(a) || botGeneralship(b) - botGeneralship(a))[0] ?? null;
 }
 function botRoles(input) {
 	const pi = input.seat;
@@ -62405,7 +62411,7 @@ function botRoles(input) {
 	const heroCount = all.filter((c) => !c.isKing).length;
 	const want = Math.max(1, holding, Math.min(ranked.length, 1 + Math.floor(botEmpireDiameter(input) / reach)), heroCount >= theRoles.theHeroesBesideTheKingFromWhichAHeroGeneralIsWantedBesideAKingWhoLeads && primary?.isKing ? theRoles.theGeneralsWantedWhenAHeroGeneralIsWantedBesideAKingWhoLeads : 1);
 	const leaders = ranked.slice(0, want).map((c) => c.id);
-	const theSecond = theCommanderOfTheSecondHost(all);
+	const theSecond = theCommanderOfTheSecondHost(input, all);
 	if (theSecond && !leaders.includes(theSecond.id)) leaders.push(theSecond.id);
 	const _landSpent = !botItsOwnLandAsItsViewListsIt(input).some((p) => botIsEdge(input, p));
 	{
@@ -62485,7 +62491,7 @@ function botLedger(input) {
 	if (kept) return kept;
 	const view = input.view();
 	const T = botTuning(input, pi), playersGold = view.me.gold;
-	const income = theGoldARealmsNextEarlyWinterBringsAsItsReportForecastsIt(view);
+	const income = view.me._eliminated ? 0 : theGoldOfARealmsNextEarlyWinterEachPart(view).taxIncome;
 	const W = theWeightsOfThisKindARealmOfThisAlignmentReadsInTheSeatInPlay("gold", input.realm()?.alignment);
 	const warFooting = botAtWar(input) || botMaxEnemyStack(input) > W.theMostUnitsOfAnEnemyHostThatLeaveTheRealmAtPeace;
 	const effCapFrac = warFooting ? W.theShareOfTheIncomeTheWagesMayTakeOnAWarFooting : T.upkeepCapFrac;
@@ -63061,9 +63067,10 @@ function botRaiseTargets(input) {
 }
 /** The level hero `c`'s school counts at in the Cast Spell order, as the turn counts it (effStat): his trained level
 *  (with `practised` levels the practice orders before add), his items, the aura of a hero of his own realm beside him,
-*  his realm's alignment's rules and its barrows. The order checks the trained level only for a mastery spell, which no
+*  his realm's alignment's rules and its barrows (`theHeroesHeStandsAmong`: himself alone, for one who will walk away
+*  from the hero whose aura lifts him). The order checks the trained level only for a mastery spell, which no
 *  plan of the bots casts; so a school known only through an item counts. */
-function botSchoolLevelTheOrderCounts(input, c, school, practised) {
+function botSchoolLevelTheOrderCounts(input, c, school, practised, theHeroesHeStandsAmong = input.heroes()) {
 	const raw = skillLevel(c, school), pr = Number(practised) || 0;
 	return Number(effSkillOf(pr && raw < THE_LEVEL_PRACTICE_RAISES_A_SKILL_NO_HIGHER_THAN ? {
 		...c,
@@ -63071,10 +63078,29 @@ function botSchoolLevelTheOrderCounts(input, c, school, practised) {
 			...c.skills,
 			[school]: Math.min(THE_LEVEL_PRACTICE_RAISES_A_SKILL_NO_HIGHER_THAN, raw + pr)
 		}
-	} : c, school, [...input.heroes()], c.player === input.seat ? input.realm()?.alignment : void 0, "any", null, c.player === input.seat ? theBarrowsARealmHolds(input.view().provinces, c.player) : 0));
+	} : c, school, [...theHeroesHeStandsAmong], c.player === input.seat ? input.realm()?.alignment : void 0, "any", null, c.player === input.seat ? theBarrowsARealmHolds(input.view().provinces, c.player) : 0));
 }
-function botCastLimit(input, c, school, practised) {
-	return actionSpellsAHeroMayCastInASchoolEachTurnWithTheCastsHisTitlesAdd(c, school, botSchoolLevelTheOrderCounts(input, c, school, practised), theCastsAHerosTitlesAddInHisBestSchool((theTitle) => input.view().titles.minor?.[theTitle]?.charId === c.id));
+/** The level hero `c` casts the school at once his orders before the cast are done, as his plan counts it: the level the
+*  order counts (botSchoolLevelTheOrderCounts); but his trained level alone where one of those orders sends his items
+*  to a comrade or changes what he wears, since the item that lifts the school may be gone by then. */
+function theSchoolLevelAHeroCastsAtAfterTheseOrders(input, c, school, theOrdersBefore, theHeroesHeStandsAmong = input.heroes()) {
+	return theOrdersBefore.some((o) => o?.action === THE_HERO_ORDERS.give_item.key || o?.action === THE_HERO_ORDERS.equip_items.key) ? skillLevel(c, school) : botSchoolLevelTheOrderCounts(input, c, school, void 0, theHeroesHeStandsAmong);
+}
+/** The heroes whose auras hero `c` counts when he casts in a province: his comrades where he stands now; himself alone
+*  where he walks to first, since a comrade's aura stays behind with him. */
+function theHeroesHeCastsAmongIn(input, c, theProvinceHeCastsIn) {
+	return theProvinceHeCastsIn === c.location ? input.heroes() : [c];
+}
+function botCastLimit(input, c, school, practised, theHeroesHeStandsAmong = input.heroes()) {
+	return theCastsAHeroMayMakeAtALevel(input, c, school, botSchoolLevelTheOrderCounts(input, c, school, practised, theHeroesHeStandsAmong));
+}
+/** The casts hero `c` may make in the school this turn once his orders before them are done, at the level he casts at
+*  then (theSchoolLevelAHeroCastsAtAfterTheseOrders). */
+function theCastsAHeroMayMakeAfterTheseOrders(input, c, school, theOrdersBefore, theHeroesHeStandsAmong = input.heroes()) {
+	return theCastsAHeroMayMakeAtALevel(input, c, school, theSchoolLevelAHeroCastsAtAfterTheseOrders(input, c, school, theOrdersBefore, theHeroesHeStandsAmong));
+}
+function theCastsAHeroMayMakeAtALevel(input, c, school, l) {
+	return actionSpellsAHeroMayCastInASchoolEachTurnWithTheCastsHisTitlesAdd(c, school, l, theCastsAHerosTitlesAddInHisBestSchool((theTitle) => input.view().titles.minor?.[theTitle]?.charId === c.id));
 }
 /** What the bots count as a march, where the Spring pass's block of orders before a march ends (the orders'
 *  rows' keys, the bots' own set): a Move, an Encounter and a Forced March. Never a Lightning Advance: the
@@ -63184,11 +63210,12 @@ function botRecruitableTypes(prov, input, cmdr) {
 	}
 	const all = (asItsGuardReadsIt(prov.armyTypes) ?? []).filter((t) => asItsGuardReadsIt(t) && !/garrison/i.test(t) && !BOT_NAVAL_TYPES.has(t)).sort((a, b) => effOf(b) - effOf(a));
 	if (cmdr?._botRole === "defender") return all;
-	const mobile = all.filter((t) => ((ARMY_SPEED_MASTER[t] ?? 0) || theMusters.theSpeedAUnitOfNoWrittenSpeedIsTakenToHave) >= theMusters.theLeastSpeedFromWhichAUnitCountsAsMobile);
+	const mobile = all.filter((t) => (ARMY_SPEED_MASTER[t] ?? 0) >= theMusters.theLeastSpeedFromWhichAUnitCountsAsMobile);
 	return mobile.length ? mobile : all;
 }
 function botUpkeep(input) {
-	return theWagesARealmsNextEarlyWinterChargesAsItsReportForecastsThem(input.view());
+	const { armyWages, heroWages } = theWagesOfARealmsNextEarlyWinterEachPart(input.view());
+	return armyWages + heroWages;
 }
 /** The wages the realm expects to owe this year: its own sum (botUpkeep), or the bill its last Early Winter
 *  charged it where that is less, for the bill has the war spoils its sum leaves out. */
@@ -63464,7 +63491,7 @@ function botUpdateIntel(input) {
 	const turn = input.turn || 0;
 	[I.generals, I.heroes].forEach((M) => {
 		Object.keys(M).forEach((k) => {
-			if (theRealmHasWordThatTheHeroFell(input, Number(k))) delete M[k];
+			if (theRealmHasWordThatTheHeroFell(input, Number(k))) Reflect.deleteProperty(M, k);
 		});
 	});
 	botTheHeroesItSeesAsItsViewShowsThem(input, pi).forEach((e) => {
@@ -63482,15 +63509,15 @@ function botUpdateIntel(input) {
 		};
 		if (rec.units) {
 			I.generals[e.id] = rec;
-			delete I.heroes[e.id];
+			Reflect.deleteProperty(I.heroes, e.id);
 		} else {
 			I.heroes[e.id] = rec;
-			delete I.generals[e.id];
+			Reflect.deleteProperty(I.generals, e.id);
 		}
 	});
 	[I.generals, I.heroes].forEach((M) => {
 		Object.entries(M).forEach(([k, rec]) => {
-			if (turn - rec.turn > theReach.theTurnsANoteOnAnEnemyCharacterIsKept) delete M[k];
+			if (turn - rec.turn > theReach.theTurnsANoteOnAnEnemyCharacterIsKept) Reflect.deleteProperty(M, k);
 		});
 	});
 	return I;
@@ -64002,10 +64029,7 @@ function runBotPhaseOne(theInputs, stage) {
 					let foe = onEnemy ? botTargetDefence(input, P) : 0;
 					if (!onEnemy) here.forEach((e) => {
 						foe += botBattleForce(input, e, theCompaniesOfAHostAsTheRealmSeesThem(input, pi, e), theLandOf$1(input, P), {
-							defending: true,
 							viewerPi: pi,
-							theOwnerOfTheProvinceItDefends: theHolderHere,
-							theProvinceItDefends: P.id,
 							theRealmItFights: pi
 						});
 					});
@@ -64134,8 +64158,8 @@ function runBotPhaseOne(theInputs, stage) {
 				}
 				if (!danger) return;
 				const levy = valuable(P) && !here.length ? botGarrisonLevy(input, c, P, L) : null;
-				const theKing = theKingAComputerMageHidesWithInvisibility(input, c, []);
-				if ((Number(asItsGuardReadsIt(c.skills)?.illusory) || 0) >= 1 && (invisibilityWouldHideTheHeroNow(c) || theKing !== null) && !o.some((x) => x?.target === theNameOfTheSpell("invisibility"))) {
+				const theKing = theKingAComputerMageHidesWithInvisibility(input, c, levy ? [levy] : []);
+				if (botSchoolLevelTheOrderCounts(input, c, "illusory") >= 1 && (invisibilityWouldHideTheHeroNow(c) || theKing !== null) && !o.some((x) => x?.target === theNameOfTheSpell("invisibility"))) {
 					o.unshift(theCastOfInvisibilityAComputerMageGives(theKing, theNameOfTheSpell("invisibility"), "Cast Invisibility (evacuate: an enemy host is at hand)"));
 					if (levy) o.unshift(levy);
 					o.length = THE_ORDERS_A_HERO_GIVES_IN_A_SEASON;
@@ -64572,8 +64596,10 @@ function botCastPlan(input, c, where, opts) {
 	const used = {};
 	if (!where) return out;
 	const prov = aProvinceAsTheCasterSeesIt(input, where);
-	const lvl = (s) => botSchoolLevelTheOrderCounts(input, c, s);
-	const can = (s) => lvl(s) >= 1 && (used[s] ?? 0) < botCastLimit(input, c, s);
+	const theOrdersBefore = choices.theOrdersBefore ?? [];
+	const beside = theHeroesHeCastsAmongIn(input, c, where.id);
+	const lvl = (s) => theSchoolLevelAHeroCastsAtAfterTheseOrders(input, c, s, theOrdersBefore, beside);
+	const can = (s) => lvl(s) >= 1 && (used[s] ?? 0) < theCastsAHeroMayMakeAfterTheseOrders(input, c, s, theOrdersBefore, beside);
 	const push = (school, spell, extra, desc) => {
 		if (out.length >= max || !can(school)) return false;
 		used[school] = (used[school] ?? 0) + 1;
@@ -64688,9 +64714,12 @@ function botPlannedAttackTarget(input, l) {
 	}
 	return null;
 }
-function botOffensiveMagic(c) {
-	const s = asItsGuardReadsIt(c.skills) ?? {};
-	return (Number(s.elemental) || 0) + (Number(s.necromancy) || 0) + (Number(s.psychic) || 0);
+function botOffensiveMagic(input, c, theOrdersBefore, beside = input.heroes()) {
+	return [
+		"elemental",
+		"necromancy",
+		"psychic"
+	].reduce((sum, school) => sum + theSchoolLevelAHeroCastsAtAfterTheseOrders(input, c, school, theOrdersBefore, beside), 0);
 }
 /** A hero's worth in a duel by his temper, as the weights of the seat in play weigh it (their `temper`), by the
 *  temper's name: a temper none of these names, or none, adds nothing. */
@@ -65958,20 +65987,18 @@ function setProvinceOwner(turnContext, prov, newOwner, byChar, ph, how = {}) {
 	if (!prov) return;
 	const prev = prov.owner;
 	prov.owner = newOwner;
-	if (prev !== newOwner) try {
-		recordForTheStatistics(turnContext, {
-			kind: "a province changing hands, for the statistics",
-			record: {
-				ph: ph ?? thePhaseADeathOrACaptureIsRecordedIn(turnContext),
-				prov: prov.id,
-				terrain: prov.terrain,
-				tax: Number(prov.tax) || 0,
-				from: prev,
-				to: newOwner,
-				charId: byChar ? byChar.id : null
-			}
-		});
-	} catch (_te) {}
+	if (prev !== newOwner) recordForTheStatistics(turnContext, () => ({
+		kind: "a province changing hands, for the statistics",
+		record: {
+			ph: ph ?? thePhaseADeathOrACaptureIsRecordedIn(turnContext),
+			prov: prov.id,
+			terrain: prov.terrain,
+			tax: Number(prov.tax) || 0,
+			from: prev,
+			to: newOwner,
+			charId: byChar ? byChar.id : null
+		}
+	}));
 	if (prev !== newOwner) liftEveryStackOfTerrorFromAProvince(prov);
 	if (prev != null && prev !== newOwner) breakConsecrationOnCapture(turnContext, prov, prev, newOwner, byChar, ph ?? turnContext._logCtx.phase ?? turnContext._currentPhase);
 	if (prev == null || prev === newOwner || newOwner == null) return;
@@ -66238,7 +66265,7 @@ function theCompaniesBindTheBonesRaises(theCompanies, theTreasury) {
 function theTierACompanyRisesTo(theQuality) {
 	return KC_QUALITY_TIERS[theTierOf(theQuality) + 1] ?? theQuality;
 }
-// src/engine/rules-on-plain-values/the-company-a-call-to-arms-musters-a-blood-offerings-companies-and-a-consecrations-checks.ts
+// src/engine/rules-on-plain-values/a-blood-offerings-companies-and-a-consecrations-checks.ts
 /** Whether a Blood Offering may take a company, to give or to raise: one borrowed for a while (summoned, charmed), a
 *  Wild Hunt beast or a skeleton can be neither offered nor raised. */
 function aBloodOfferingMayTakeTheCompany(a) {
@@ -66586,9 +66613,10 @@ var theStrikes = THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.missionsStrikes;
 var theDuels = THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.missionsDuels;
 var theOrphanedHost = THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.missionsOrphanedHost;
 var theSlayerSchool = THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.missionsSlayerSchool;
-function botInfiltrateSchool(c) {
-	const s = asItsGuardReadsIt(c.skills) ?? {};
-	const nec = Number(s.necromancy) || 0, ele = Number(s.elemental) || 0;
+/** The school a hero conjures a host with behind the enemy's line, or null: the one he casts higher once the orders his
+*  plan already holds are done, his items' levels too. He walks there alone, so no comrade's aura counts. */
+function botInfiltrateSchool(input, c, theOrdersBefore) {
+	const nec = theSchoolLevelAHeroCastsAtAfterTheseOrders(input, c, "necromancy", theOrdersBefore, [c]), ele = theSchoolLevelAHeroCastsAtAfterTheseOrders(input, c, "elemental", theOrdersBefore, [c]);
 	if (nec < 1 && ele < 1) return null;
 	return nec >= ele ? "necromancy" : "elemental";
 }
@@ -66788,9 +66816,10 @@ function theKingsArmABotsKingLends(king, theHeroesOfHisRealm) {
 		desc: `${theOrder.name} — ${SKILL_LABELS[THE_SKILL_A_BOTS_KING_LENDS]} ${String(theKingsLevel)} to ${theHero.name}`
 	};
 }
-/** BIND THE BONES (R-329): the order a bot's king gives, or none: when he can pay for every skeletal company with
-*  him (his host, the garrison of a province his view shows his realm holds, and his realm's other heroes' hosts there,
-*  as the turn raises them: R-327) that may rise, and still meet the wages. */
+/** BIND THE BONES (R-329, R-568): the order a bot's king gives, or none: when he can pay for three companies that may
+*  rise, or for all where fewer may, of the skeletal companies with him (his host, the garrison of a province his view
+*  shows his realm holds, and his realm's other heroes' hosts there, as the turn raises them, the strongest first:
+*  R-327), and still meet the wages. */
 function theBindingABotsKingGives(input, c, P, L) {
 	const pi = input.seat;
 	const theHosts = [c, ...input.heroes().filter((h) => h.alive && h.player === pi && h.id !== c.id && h.location === P.id)];
@@ -66800,7 +66829,8 @@ function theBindingABotsKingGives(input, c, P, L) {
 		quality: a.quality,
 		isItSkeletal: !!a._isSkeletal
 	}] : []), theGoldACreedOrderMaySpend(L));
-	if (theAnswer.thoseThatMayRise === 0 || theAnswer.theRising.length < theAnswer.thoseThatMayRise) return null;
+	const theLeast = THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.creedOrders.theCompaniesAnUndeadKingBindsForThoughMoreMayRise;
+	if (theAnswer.theRising.length === 0 || theAnswer.theRising.length < Math.min(theLeast, theAnswer.thoseThatMayRise)) return null;
 	botSpend(L, theAnswer.thePrice, 0);
 	return {
 		action: THE_ALIGNMENT_ORDERS["bind-the-bones"].key,
@@ -67047,24 +67077,34 @@ function theAwakeningABotsHeroGives(input, P, L) {
 /** BLIGHT THE LAND (R-338): the order a bot's hero gives, or none: he blights the province he stands in when his
 *  view shows the turn's checks pass there (his realm's, no sea, no capital, not blighted), it is taxed no more
 *  than blighting makes up for (R-415), it holds a garrison, has one ordered this turn or raises none, no other
-*  hero of the realm blights it this turn, and the treasury pays the price beyond the wages. */
+*  hero of the realm blights it this turn, and the treasury, the gold kept back for blights with it (R-569), pays the
+*  price beyond the wages. The land then pays the realm more than before: 1 tax and Grave Goods (R-527). */
 function theBlightABotsHeroGives(input, P, L) {
-	const sig = L.sig ?? {};
+	const sig = L.sig ??= {};
 	const theClaimed = sig.blighted ??= [];
 	const view = input.view();
 	const here = view.provinces[P.id];
-	if (!here || theClaimed.includes(P.id) || whyAHeroMayNotBlightAProvince({
+	const { thePrice } = THE_ALIGNMENT_ORDERS["blight-the-land"].theNumbers;
+	const theGoldKept = sig.keptForItsBlights ?? 0;
+	const theGold = {
+		...L,
+		budget: L.budget + theGoldKept
+	};
+	if (!here || !whetherAPurchaseLeavesTheWagesPaid(L, thePrice.value, 0) || theClaimed.includes(P.id) || whyAHeroMayNotBlightAProvince({
 		itIsHisRealms: view.sight.owned.has(P.id),
 		isItACapital: () => !!here.isAFoundingCapital,
 		isItSea: () => here.terrain === "sea",
 		isItBlightedAlready: () => !!here.blighted,
-		theTreasury: () => theGoldACreedOrderMaySpend(L)
+		theTreasury: () => theGoldACreedOrderMaySpend(theGold)
 	}).refused !== null) return null;
 	if ((Number(here.tax) || 0) > THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.creedOrders.theMostTaxOfLandAnUndeadRealmBlights) return null;
 	const theGarrisonItRaises = botGarrisonType(here);
 	if (theGarrisonItRaises !== null && !L.recruitedByProv[P.id]?.[theGarrisonItRaises] && botTheCompaniesGarrisonedAsItsViewListsThem(input, P) === 0) return null;
 	theClaimed.push(P.id);
-	botSpend(L, THE_ALIGNMENT_ORDERS["blight-the-land"].theNumbers.thePrice.value, 0);
+	const fromTheGoldKept = Math.min(theGoldKept, thePrice.value);
+	sig.keptForItsBlights = theGoldKept - fromTheGoldKept;
+	L.budget += fromTheGoldKept;
+	botSpend(L, thePrice.value, 0);
 	return {
 		action: THE_ALIGNMENT_ORDERS["blight-the-land"].key,
 		target: "",
@@ -67218,14 +67258,24 @@ function botSignaturePre(input, c, P, L) {
 		if (thePact !== null) return thePact;
 		const theBrokersOrder = theBrokerABotsKingGives(input, c, L, sig);
 		if (theBrokersOrder !== null) return theBrokersOrder;
-		const theEmbargo = sig.embargo ? null : theEmbargoABotsKingLays(input, c, L.budget);
-		if (theEmbargo !== null) {
-			sig.embargo = true;
-			botSpend(L, THE_PRICE_OF_AN_EMBARGO, 0);
-		}
-		return theEmbargo;
+		return theEmbargoHePaysFor(input, c, L);
 	}
 	return null;
+}
+/** The Embargo a bot's king lays, its price claimed from the ledger: once a turn. */
+function theEmbargoHePaysFor(input, king, L) {
+	const sig = L.sig ??= {};
+	const theEmbargo = sig.embargo ? null : theEmbargoABotsKingLays(input, king, L.budget);
+	if (theEmbargo !== null) {
+		sig.embargo = true;
+		botSpend(L, THE_PRICE_OF_AN_EMBARGO, 0);
+	}
+	return theEmbargo;
+}
+/** The Embargo a bot's king lays in the phase after his Broker's order, `theSignature` botSignaturePre gave him, on the
+*  gold it leaves him: he gives both in one turn. None after any other order. */
+function theEmbargoABotsKingLaysAfterHisBroker(input, king, L, theSignature) {
+	return theSignature?.action === THE_ALIGNMENT_ORDERS.broker.key ? theEmbargoHePaysFor(input, king, L) : null;
 }
 /** BROKER, bought from a rival king's province before a host attacks him there: the king's once a turn, its price
 *  already paid (howItGetsWordOfTheKingsItsHostsCouldReach); none when there is no such king, or once it is given. */
@@ -67571,7 +67621,9 @@ var BOT_ROLE_ITEM_STATS = {
 	admiral: /* @__PURE__ */ new Set([
 		..._BOT_DUEL_KIT,
 		"naval",
-		"fleet",
+		"fleetQuality",
+		"navalBonus",
+		"navalMove",
 		"tactical"
 	]),
 	skygeneral: /* @__PURE__ */ new Set([
@@ -67597,11 +67649,7 @@ var BOT_ROLE_ITEM_STATS = {
 		"armour",
 		"combatUse"
 	]),
-	scholar: /* @__PURE__ */ new Set([
-		"sage",
-		"castSpell",
-		"practice"
-	]),
+	scholar: /* @__PURE__ */ new Set(["sage", "castSpell"]),
 	scout: /* @__PURE__ */ new Set([
 		"explorer",
 		"spyAuto",
@@ -67631,7 +67679,12 @@ var BOT_ROLE_ITEM_PRIMARY = {
 		"siegeBonus"
 	]),
 	slayer: new Set(_BOT_DUEL_KIT),
-	admiral: /* @__PURE__ */ new Set(["naval", "fleet"]),
+	admiral: /* @__PURE__ */ new Set([
+		"naval",
+		"fleetQuality",
+		"navalBonus",
+		"navalMove"
+	]),
 	skygeneral: /* @__PURE__ */ new Set(["druid"]),
 	mage: /* @__PURE__ */ new Set([
 		"white",
@@ -67689,9 +67742,9 @@ var BOT_LAIR_GRADE = {
 	Powerful: 2,
 	Legendary: 3
 };
-function botLairCandidates(input, c, maxD) {
+function botLairCandidates(input, c, maxD, standsAt = c.location) {
 	const pi = input.seat;
-	const from = botTheProvinceOnTheMap(input, c.location);
+	const from = botTheProvinceOnTheMap(input, standsAt);
 	if (!from) return [];
 	const grades = BOT_LAIR_GRADE;
 	const costs = RUMOUR_COST_BY_POWER;
@@ -67820,14 +67873,21 @@ function botLairTiers(c, theAlignmentOfHisRealm) {
 	};
 }
 function botLairPlan(input, c, pre, L) {
+	const mv = theLairOrdersOfAHero(input, c, pre, L);
+	return mv ? botFillOrders(input, c, pre, mv) : null;
+}
+/** The orders of a hero's hunt after `pre`: his rests, his steps, the rumours he asks and the lairs he searches; null
+*  where he has none to give. `at` (a hero who leads companies): the province he stands in once `pre` is done, and how
+*  far from it he looks. */
+function theLairOrdersOfAHero(input, c, pre, L, at) {
 	const pi = input.seat;
 	const sk = asItsGuardReadsIt(c.skills) ?? {};
 	const melee = Number(sk.melee) || 0, archery = Number(sk.archery) || 0;
 	const _cs = Math.max(Number(sk.elemental) || 0, Number(sk.necromancy) || 0, Number(sk.psychic) || 0);
 	if (melee < theLairPlan.theMeleeOrArcheryLevelBelowWhichAHeroIsNotSentHuntingAlone && archery < theLairPlan.theMeleeOrArcheryLevelBelowWhichAHeroIsNotSentHuntingAlone && melee + archery < theLairPlan.theMeleeAndArcheryLevelsTogetherBelowWhichAHeroIsNotSentHuntingAlone && !(melee >= theLairPlan.theMeleeLevelFromWhichACombatSchoolCanOpenTheHuntingGate && melee + archery + _cs >= theLairPlan.theLevelsOfMeleeArcheryAndACombatSchoolTogetherThatOpenTheHuntingGate)) return null;
-	const P = botTheProvinceOnTheMap(input, c.location);
+	const P = botTheProvinceOnTheMap(input, at?.province ?? c.location);
 	if (!P) return null;
-	const cands = botLairCandidates(input, c, BOT_LAIR_REACH()).filter((x) => x.f.monster);
+	const cands = botLairCandidates(input, c, at?.reach ?? BOT_LAIR_REACH(), P.id).filter((x) => x.f.monster);
 	if (!cands.length) return null;
 	const rating = aHerosRatingAgainstALairAsTheHuntingRumoursSaveIt(c);
 	const lad = c._botLadder ?? {};
@@ -67880,7 +67940,7 @@ function botLairPlan(input, c, pre, L) {
 			}
 			path.forEach((d) => mv.push(aMoveOrderOnThePath$2(d, "Seek the lair in " + theNameOf(input, o.x.X))));
 			const theKing = theKingAComputerMageHidesWithInvisibility(input, c, [...pre, ...mv]);
-			if (searches === 0 && (Number(sk.illusory) || 0) >= 1 && (invisibilityWouldHideTheHeroNow(c) || theKing !== null) && left() >= theLairPlan.theOrdersAHeroMustHaveLeftToCastThePreHuntSpell) mv.push(theCastOfInvisibilityAComputerMageGives(theKing, theNameOfTheSpell("invisibility"), "Cast Invisibility (before the lair)"));
+			if (searches === 0 && theSchoolLevelAHeroCastsAtAfterTheseOrders(input, c, "illusory", pre) >= 1 && (invisibilityWouldHideTheHeroNow(c) || theKing !== null) && left() >= theLairPlan.theOrdersAHeroMustHaveLeftToCastThePreHuntSpell) mv.push(theCastOfInvisibilityAComputerMageGives(theKing, theNameOfTheSpell("invisibility"), "Cast Invisibility (before the lair)"));
 			const own = T.cur >= 0 && o.x.grade <= T.cur;
 			const so = {
 				action: "search",
@@ -67938,7 +67998,7 @@ function botLairPlan(input, c, pre, L) {
 		break;
 	}
 	if (!searches && !asked) return null;
-	return botFillOrders(input, c, pre, mv);
+	return mv;
 }
 function botSlayerHasLairsToGrowInto(input, c) {
 	return botLairCandidates(input, c, theLairPlan.theStepsFromASlayerWithinWhichALairIsOneHeMayGrowInto).some((k) => k.f.monster);
@@ -67981,6 +68041,11 @@ function botSeaStrike(input, c, where, myStr, T, maxHops) {
 	let q = [P], depth = 0;
 	const top = { best: null };
 	const theMap = botMapAsKnown(input, pi);
+	/** The open seas a fleet sails on to claim beyond the sea it made for (0: it stops there, and weighs an open sea it
+	*  can't see into by the wealth band's guess). */
+	const sailsOn = theStrikes.theMostOpenSeasAFleetSailsOnToClaimBeyondTheSeaItMadeFor;
+	/** Open water: a sea on its map that no realm holds and that shows no beasts, with no host seen or remembered there. */
+	const isOpenWater = (N) => !!N && theMap[N.id]?.terrain === "sea" && theMap[N.id]?.owner === null && !botTheSeaShowsBeastsOnItsMap(input, N) && botEnemyChars(input, N).units === 0 && botRememberedHostAt(input, N.id).units === 0;
 	const consider = (N, d) => {
 		if (!N || N.id === P.id) return;
 		const onTheMap = theMap[N.id];
@@ -67989,10 +68054,10 @@ function botSeaStrike(input, c, where, myStr, T, maxHops) {
 		let sc = null, fight = false, rv = false;
 		if (terrain === "sea") {
 			if (onTheMap.owner === null) {
-				const tStr = botTargetDefence(input, N);
+				const tStr = sailsOn > 0 && strIn("sea") > 0 && isOpenWater(N) ? theForceThatWasBeatenThereLastTurn(input, N) : botTargetDefence(input, N);
 				if (tStr > 0 && strIn("sea") < tStr * margin) return;
 				const itsRace = botTheRaceOfAProvinceAsItsMapShows(input, N);
-				const kind = KC_THE_POOR_SEAS_BEASTS_DEALT_TURN_ABOUT_WITH_THEIR_RACE_TAGS.some((beast) => beast.raceTag === itsRace) ? "whale" : isTheRaceOneOfTheWildsSubRaces(itsRace) ? "primal" : "open";
+				const kind = KC_THE_BEASTS_OF_THE_POOR_SEAS_WITH_THEIR_RACE_TAGS.some((beast) => beast.raceTag === itsRace) ? "whale" : isTheRaceOneOfTheWildsSubRaces(itsRace) ? "primal" : "open";
 				sc = (botTheWealthItKnowsOf(input, N) || 1) * T.taxScoreWeight - tStr - d * theStrikes.whatEachStepOfSailingTakesOffAnUnownedSeaAsAFleetsTarget + (kind === "open" ? theStrikes.theWorthOfOpenWaterAsAFleetsTarget : kind === "whale" ? theStrikes.theWorthOfPoorWatersAsAFleetsTarget : 0);
 				fight = tStr > 0;
 			}
@@ -68061,8 +68126,35 @@ function botSeaStrike(input, c, where, myStr, T, maxHops) {
 	const best = top.best;
 	if (!best) return null;
 	const dirs = theWaysBackFrom(prev, dirOf, best.N.id);
+	const moves = dirs.map((d, i) => aMoveOrderOnThePath$2(d, i === dirs.length - 1 ? best.rv ? "Rendezvous with the general" : best.fight ? best.terrain === "sea" ? "Clear the waters" : "Assault from the sea" : best.terrain === "sea" ? "Claim the sea" : "Land" : "Sail"));
+	if (best.terrain === "sea" && !best.fight && !best.rv) {
+		const sailed = /* @__PURE__ */ new Set([P.id]);
+		for (let at = best.N.id; at != null; at = prev[at]) sailed.add(at);
+		let cur = best.N;
+		for (let more = sailsOn; more > 0 && moves.length < maxHops; more--) {
+			let next = null;
+			for (let i = 0; i < 6; i++) {
+				const N = botTheNeighbourOnTheMap(input, cur, i);
+				if (!isOpenWater(N) || sailed.has(N.id) || theForceThatWasBeatenThereLastTurn(input, N) > 0) continue;
+				let beyond = 0;
+				for (let j = 0; j < 6; j++) {
+					const K = botTheNeighbourOnTheMap(input, N, j);
+					if (isOpenWater(K) && !sailed.has(K.id)) beyond++;
+				}
+				if (!next || beyond > next.beyond) next = {
+					i,
+					N,
+					beyond
+				};
+			}
+			if (!next) break;
+			moves.push(botMoveOrder(next.i, "Claim the sea"));
+			sailed.add(next.N.id);
+			cur = next.N;
+		}
+	}
 	return {
-		moves: dirs.map((d, i) => aMoveOrderOnThePath$2(d, i === dirs.length - 1 ? best.rv ? "Rendezvous with the general" : best.fight ? best.terrain === "sea" ? "Clear the waters" : "Assault from the sea" : best.terrain === "sea" ? "Claim the sea" : "Land" : "Sail")),
+		moves,
 		N: best.N,
 		terrain: best.terrain
 	};
@@ -68661,8 +68753,9 @@ function theLandItsHostsMarchInto(input) {
 }
 /** The plans of a hero and of all who march with him, each a phase later: those who enter the land he enters, in the same
 *  phase (hosts that attack together, which the turn joins only in one phase) or the next (his companion). The last phase
-*  of each comes first, or is left out of his own where it is a step. Null where a plan has no phase that gives way. */
-function theirPlansAPhaseLater(input, he) {
+*  of each comes first (or in the phase given, the orders before it left as they are), or is left out of his own where it
+*  is a step. Null where a plan has no phase that gives way. */
+function theirPlansAPhaseLater(input, he, from = 0) {
 	const theLandEntered = (c) => {
 		const places = botOrderLocs(input, c, THE_ORDERS_A_HERO_GIVES_IN_A_SEASON + 1);
 		return places.flatMap((at, i) => i > 0 && at !== null && at !== places[i - 1] ? [[at, i]] : []);
@@ -68678,7 +68771,11 @@ function theirPlansAPhaseLater(input, he) {
 		return [{
 			c,
 			was,
-			later: [itIsHisStep ? null : theLast, ...was.slice(0, -1)]
+			later: [
+				...was.slice(0, from),
+				itIsHisStep ? null : theLast,
+				...was.slice(from, -1)
+			]
 		}];
 	});
 	return thePlans.length === theMarch.length ? thePlans : null;
@@ -68747,6 +68844,25 @@ function theBlightsComeAfterTheCompaniesRaisedThere(theInputs) {
 				if (to >= 0) plan[to] = theBlight;
 			}
 			writeThePlanOfAHero(input, c, plan);
+		}
+	});
+}
+// src/engine/bots/the-necromancy-an-undead-realms-heroes-practise-before-any-other-skill.ts
+/** Whether this hero has Necromancy still to practise before any other skill. */
+var isHisNecromancyStillToTrain = (input, c) => isItsCreedTheOneOfTheDead(input) && !c.isKing && (Number(asItsGuardReadsIt(c.skills)?.necromancy) || 0) < THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.creedOrders.theNecromancyAnUndeadRealmsHeroesPractiseTo;
+/** Turns each practice of an Undead realm's heroes into Necromancy, until they have trained it far enough. */
+function anUndeadRealmsHeroesPractiseNecromancyFirst(theInputs) {
+	eachComputerRealmPlansFromItsInputInItsSeat(theInputs, (input) => {
+		for (const c of theHeroesItOrders(input)) {
+			if (!isHisNecromancyStillToTrain(input, c)) continue;
+			const plan = thePlanOfAHero(input, c);
+			if (!plan.some((o) => o?.action === THE_HERO_ORDERS.practice.key && !botIsTeach(o))) continue;
+			writeThePlanOfAHero(input, c, plan.map((o) => o?.action === THE_HERO_ORDERS.practice.key && !botIsTeach(o) ? {
+				action: THE_HERO_ORDERS.practice.key,
+				target: "necromancy",
+				extra: "",
+				desc: "Practice Necromancy"
+			} : o));
 		}
 	});
 }
@@ -68829,7 +68945,8 @@ function heCastsForAHostAboutToFight(input, c, plan) {
 		max: Math.min(phases.length, THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.movementCompanions.theMostCastsACompanionPlansForHisGeneralInOneSeason),
 		fighting: host,
 		siege: botPlannedAttackTarget(input, host),
-		threat: botNearbyThreat(input, c)
+		threat: botNearbyThreat(input, c),
+		theOrdersBefore: plan.slice(0, phases.at(-1))
 	}).filter((o) => o.target !== theNameOfTheSpell("flood")).forEach((o, i) => {
 		const p = phases[i];
 		if (p !== void 0) plan[p] = o;
@@ -68915,6 +69032,42 @@ function theHeroesAloneAreGivenAJob(theInputs) {
 		}
 	});
 }
+// src/engine/bots/the-lairs-a-hero-who-leads-companies-hunts-where-he-stands-in-his-phases-to-spare.ts
+/** Gives the phases to spare at the end of each general's plan to the lairs of the province he ends in. */
+function theHeroesWhoLeadCompaniesHuntTheLairsWhereTheyStand(theInputs) {
+	eachComputerRealmPlansFromItsInputInItsSeat(theInputs, (input) => {
+		const theHunt = THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.lair;
+		for (const c of theHeroesItOrders(input)) {
+			if (leadsNoCompanies(c)) continue;
+			const plan = thePlanOfAHero(input, c);
+			let kept = plan.length;
+			while (kept > 0 && isToSpare(plan[kept - 1])) kept--;
+			if (plan.length - kept < theHunt.thePhasesToSpareFromWhichAHeroWhoLeadsCompaniesHuntsWhereHeStands) continue;
+			const province = botOrderLocs(input, c, plan.length + 1)[kept];
+			if (province == null) continue;
+			const pre = plan.slice(0, kept);
+			const hunt = theLairOrdersOfAHero(input, c, pre, botLedger(input), {
+				province,
+				reach: 0
+			});
+			if (hunt) {
+				writeThePlanOfAHero(input, c, [
+					...pre,
+					...hunt,
+					...plan.slice(kept + hunt.length)
+				]);
+				continue;
+			}
+			const land = input.view().provinces[province];
+			if (land && land.terrain !== "sea" && (input.view().sight.owned.has(land.id) || land.owner == null) && (Number(land.explored) || 0) < A_PROVINCES_FULL_MAP) writeThePlanOfAHero(input, c, [...pre, ...plan.slice(kept).map(() => ({
+				action: "explore",
+				target: "",
+				extra: "",
+				desc: "Explore " + (land.name ?? "")
+			}))]);
+		}
+	});
+}
 // src/engine/bots/the-night-attack-an-evil-king-gives-for-his-first-step-into-land-he-attacks.ts
 /** The king's first step into land his host attacks, a neighbour's, given as a Night Attack (R-464). */
 function theNightAttackOnceTheMarchIsPlanned(input) {
@@ -68938,6 +69091,135 @@ function theNightAttackOnceTheMarchIsPlanned(input) {
 	};
 	writeThePlanOfAHero(input, king, orders);
 }
+// src/engine/bots/the-poor-land-an-undead-realms-lone-heroes-go-to-blight.ts
+/** The realm's land poor enough to blight, not a capital, not blighted, nor claimed for a blight this turn. */
+function itsPoorLand(input, L) {
+	const { theMostTaxOfLandAnUndeadRealmBlights } = THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.creedOrders;
+	const { provinces, sight } = input.view();
+	return provinces.filter((p) => sight.owned.has(p.id) && p.terrain !== "sea" && !p.isAFoundingCapital && !p.blighted && (p.tax ?? 0) <= theMostTaxOfLandAnUndeadRealmBlights && !(L.sig?.blighted ?? []).includes(p.id));
+}
+/** Keeps back, before any host raises a living company, the gold for the blights the realm may lay this turn. */
+function theGoldForItsBlightsIsKeptBack(input, L) {
+	if (!isItsCreedTheOneOfTheDead(input)) return;
+	const thePrice = THE_ALIGNMENT_ORDERS["blight-the-land"].theNumbers.thePrice.value;
+	const { theBlightsAnUndeadRealmKeepsGoldBackFor } = THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.creedOrders;
+	const theGold = thePrice * Math.min(theBlightsAnUndeadRealmKeepsGoldBackFor, itsPoorLand(input, L).length, Math.max(0, Math.floor(L.budget / thePrice)));
+	if (theGold <= 0) return;
+	L.budget -= theGold;
+	(L.sig ??= {}).keptForItsBlights = theGold;
+}
+/** The walks and blights of a hero with no companies, each paid for: none for another creed's, or where he reaches no
+*  poor land the realm can pay to blight. The phases are those he has free. */
+function theBlightsAHeroGoesToLay(input, c, L, thePhases = THE_ORDERS_A_HERO_GIVES_IN_A_SEASON) {
+	if (!isItsCreedTheOneOfTheDead(input)) return [];
+	const { theProvincesAwayALoneHeroGoesToBlightLand } = THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.creedOrders;
+	const theNextFrom = (at, theMostSteps) => itsPoorLand(input, L).flatMap((p) => {
+		const d = p.id === at ? 0 : botPathLen(input, input.seat, botTheProvinceOnTheMap(input, at), p.id, true);
+		return d !== null && d <= theMostSteps ? [{
+			p,
+			d
+		}] : [];
+	}).sort((a, b) => a.d - b.d || (a.p.tax ?? 0) - (b.p.tax ?? 0) || a.p.id - b.p.id);
+	/** The way to a province and the orders that blight it, paid for; none where it can't be. */
+	const theBlightOf = (at, p, left) => {
+		const way = theWayOfAHeroAlone(input, at, p.id, "To blight " + (p.name ?? ""));
+		const theLand = botTheProvinceOnTheMap(input, p.id);
+		if (!way || !theLand || way.length + 2 > left) return [];
+		const theGarrison = theGarrisonRaisedBeforeABlight(input, theLand, L);
+		const theBlight = theBlightABotsHeroGives(input, theLand, L);
+		return theBlight ? [
+			...way,
+			...theGarrison ? [theGarrison] : [],
+			theBlight
+		] : [];
+	};
+	const round = [];
+	let at = c.location;
+	for (;;) {
+		const left = thePhases - round.length;
+		const theMostSteps = Math.min(left - 2, theProvincesAwayALoneHeroGoesToBlightLand);
+		const [next] = theMostSteps < 0 ? [] : theNextFrom(at, theMostSteps);
+		const orders = next ? theBlightOf(at, next.p, left) : [];
+		if (!next || !orders.length) return round;
+		round.push(...orders);
+		at = next.p.id;
+	}
+}
+/** Sends each hero with nothing to do to the realm's poor land to blight it, and gives back the gold no blight took. */
+function itsLoneHeroesBlightItsPoorLand(input, L) {
+	if (!isItsCreedTheOneOfTheDead(input)) return;
+	for (const c of theHeroesAloneWithNothingToDo(input)) {
+		const round = theBlightsAHeroGoesToLay(input, c, L);
+		if (!round.length) continue;
+		writeThePlanOfAHero(input, c, round.some((o) => o.action === THE_HERO_ORDERS.move.key) ? round : [...round, ...withNoStep(thePlanOfAHero(input, c))]);
+	}
+	L.budget += L.sig?.keptForItsBlights ?? 0;
+	(L.sig ??= {}).keptForItsBlights = 0;
+}
+// src/engine/bots/the-skeletal-companies-an-undead-realms-heroes-bring-to-their-king.ts
+var raisesTheDead = (o) => o?.action === THE_HERO_ORDERS.cast_spell.key && o.target === theNameOfTheSpell("skeletal-armies");
+/** The orders a hero gives where he stands before he sets out: his casts, his recruiting, all that gives no way. */
+function whatHeDoesBeforeHeSetsOut(plan) {
+	const hisFirstStep = plan.findIndex(isAMove);
+	return plan.slice(0, hisFirstStep < 0 ? plan.length : hisFirstStep).flatMap((o) => o && !givesWayToHisRealmsOwnOrder(o) && o.action !== THE_HERO_ORDERS.leave_army.key ? [o] : []);
+}
+/** The steps of a hero who leads companies from where he stands to a province, or null with no way of so few. */
+function theStepsOfHisColumn(input, c, to) {
+	if (to === c.location) return [];
+	const path = botPathDirs(input, input.seat, botTheProvinceOnTheMap(input, c.location), to, 99, false);
+	if (!path?.length) return null;
+	return path.flatMap((d) => d === void 0 ? [] : [botMoveOrder(d, "Bring the dead to the king")]);
+}
+/** The way of a hero and the phase he hands his companies over in, at the first phase he and his king can both stand in
+*  one province; null when they can't meet this turn. */
+function whereHeMeetsTheKing(input, c, thePlacesOfTheKing, thePhasesHeNeedsFirst) {
+	const theMostSteps = botLandReach(input, c);
+	for (let p = thePhasesHeNeedsFirst; p < THE_ORDERS_A_HERO_GIVES_IN_A_SEASON; p++) {
+		const at = thePlacesOfTheKing[p];
+		if (at == null || !input.view().sight.owned.has(at) && thePlacesOfTheKing[p - 1] !== at) continue;
+		const steps = theStepsOfHisColumn(input, c, at);
+		if (steps && steps.length <= Math.min(theMostSteps, p - thePhasesHeNeedsFirst)) return {
+			steps,
+			phase: p
+		};
+	}
+	return null;
+}
+/** Sends each hero with skeletal companies, or who raises some where he stands this turn, to his king with them. */
+function theDeadAreBroughtToTheKing(input) {
+	if (!isItsCreedTheOneOfTheDead(input)) return;
+	const theHeroes = theHeroesItOrders(input);
+	const king = theHeroes.find((c) => c.isKing);
+	if (!king) return;
+	const { theSecondId } = botRoles(input);
+	const thePlacesOfTheKing = botOrderLocs(input, king, THE_ORDERS_A_HERO_GIVES_IN_A_SEASON + 1);
+	for (const c of theHeroes) {
+		if (c.isKing || c.id === theSecondId || c._botRole === "admiral" || c._botRole === "skygeneral") continue;
+		const first = whatHeDoesBeforeHeSetsOut(thePlanOfAHero(input, c));
+		if (!(leadsNoCompanies(c) && first.some(raisesTheDead)) && !botOnlySkeletal(c)) continue;
+		const theMeeting = whereHeMeetsTheKing(input, c, thePlacesOfTheKing, first.length);
+		const work = () => botPracticeFallback(input, c, { moving: true });
+		const orders = [...first];
+		if (theMeeting) {
+			while (orders.length + theMeeting.steps.length < theMeeting.phase) orders.push(work());
+			orders.push(...theMeeting.steps, {
+				action: THE_HERO_ORDERS.leave_army.key,
+				target: "all",
+				extra: String(king.id),
+				desc: "Hand the dead to " + king.name
+			});
+		} else {
+			const theWay = theStepsOfHisColumn(input, c, thePlacesOfTheKing.at(-1) ?? king.location) ?? theStepsOfHisColumn(input, c, king.location);
+			if (!theWay?.length) continue;
+			const theMost = Math.min(botLandReach(input, c), THE_ORDERS_A_HERO_GIVES_IN_A_SEASON - orders.length);
+			const steps = theWay.slice(0, Math.min(theMost, theWay.length - 1));
+			if (!steps.length) continue;
+			orders.push(...steps);
+		}
+		while (orders.length < THE_ORDERS_A_HERO_GIVES_IN_A_SEASON) orders.push(work());
+		writeThePlanOfAHero(input, c, orders);
+	}
+}
 // src/engine/world/the-steps-along-the-ley-a-realms-heroes-took-in-the-turn-just-played.ts
 /** The step joins those the hero's realm keeps of this turn; the turns before this one are dropped. */
 function noteTheStepAlongTheLeyAHeroTook(G, theRealm, theStep) {
@@ -68958,12 +69240,12 @@ function markProvinceCombat(prov, players) {
 	});
 }
 // src/engine/turn/mercenary-ids-and-battle-records.ts
-var newMercId = (turnContext) => `merc_t${turnContext.expectedTurnToRun}_${++turnContext._mercIds.n}`;
+var newMercId = (turnContext) => `merc_t${String(turnContext.expectedTurnToRun)}_${String(++turnContext._mercIds.n)}`;
 var recordBattleCmdrs = (turnContext, provId, ph, ids) => {
 	const { battleCommanders } = turnContext;
 	if (provId == null || ph == null || ph < 0 || ph > 4) return;
-	const k = provId + "@" + ph;
-	const arr = battleCommanders[k] || (battleCommanders[k] = []);
+	const k = `${String(provId)}@${String(ph)}`;
+	const arr = battleCommanders[k] ??= [];
 	ids.forEach((id) => {
 		if (id != null && !arr.includes(id)) arr.push(id);
 	});
@@ -68972,7 +69254,7 @@ function noteFieldBattle(turnContext, atk, def, prov) {
 	const { fieldBattlePhase, G } = turnContext;
 	const ph = turnContext._currentPhase, ids = [];
 	if (ph == null || !prov) return ids;
-	const sides = new Set([atk && atk.player, def && def.player].filter((x) => x != null));
+	const sides = new Set([atk?.player, def?.player].filter((x) => x != null));
 	const add = (id) => {
 		if (id == null) return;
 		fieldBattlePhase[id] = ph;
@@ -68981,24 +69263,24 @@ function noteFieldBattle(turnContext, atk, def, prov) {
 	[atk, def].forEach((x) => {
 		if (x) add(x.id);
 	});
-	(G.characters || []).forEach((ch) => {
-		if (ch && ch.alive && ch.location === prov.id && sides.has(ch.player) && (ch.armies || []).length > 0) add(ch.id);
+	(asItsGuardReadsIt(G.characters) ?? []).forEach((ch) => {
+		if (ch.alive && ch.location === prov.id && sides.has(ch.player) && (asItsGuardReadsIt(ch.armies) ?? []).length > 0) add(ch.id);
 	});
 	return ids;
 }
 function completeDefendWatches(turnContext, ids, narrative) {
 	const { G } = turnContext;
 	const ph = turnContext._currentPhase;
-	(ids || []).forEach((id) => {
-		const real = (G.characters || []).find((x) => x && x.id === id);
-		if (!real || !real._defend) return;
-		const wasOn = !!real._defend.active;
+	(ids ?? []).forEach((id) => {
+		const real = (asItsGuardReadsIt(G.characters) ?? []).find((x) => x.id === id);
+		if (!real?._defend) return;
+		const wasOn = real._defend.active;
 		real._defend.active = false;
 		real._defendSpent = {
 			turn: G.turn,
 			ph
 		};
-		if (wasOn && real.alive !== false) {
+		if (wasOn && real.alive) {
 			if (narrative) narrate(narrative, {
 				kind: "a defender's Defend order is fulfilled once the threat is met in battle",
 				heroName: real.name
@@ -69015,16 +69297,16 @@ function completeDefendWatches(turnContext, ids, narrative) {
 				},
 				hero: real.id,
 				phase: THE_PHASE_THE_LINE_IS_WRITTEN_IN,
-				province: real.location ?? null
+				province: real.location
 			});
 		}
 	});
 }
-var defendSpentThisPhase = (turnContext, c, ph) => !!(c && c._defendSpent && c._defendSpent.turn === turnContext.G.turn && c._defendSpent.ph === ph);
+var defendSpentThisPhase = (turnContext, c, ph) => c?._defendSpent?.turn === turnContext.G.turn && c._defendSpent.ph === ph;
 function noteBattleLoss(turnContext, charId, narrative) {
 	const { G } = turnContext;
-	const real = (G.characters || []).find((x) => x && x.id === charId);
-	if (!real || !real._defend || !real._defend.active) return;
+	const real = (asItsGuardReadsIt(G.characters) ?? []).find((x) => x.id === charId);
+	if (!real?._defend?.active) return;
 	real._defend.active = false;
 	if (narrative) narrate(narrative, {
 		kind: "a defender's watch is broken by a defeat",
@@ -69042,7 +69324,7 @@ function noteBattleLoss(turnContext, charId, narrative) {
 		},
 		hero: real.id,
 		phase: THE_PHASE_THE_LINE_IS_WRITTEN_IN,
-		province: real.location ?? null
+		province: real.location
 	});
 }
 // src/engine/battle/a-battles-marks-on-its-units-wiped-at-its-end.ts
@@ -69736,7 +70018,7 @@ function armStr(turnContext, army, heroChar, playerAlignment, terrain, ctx, opts
 		let _tmod = terrainMod(army.type, terrain);
 		if (heroChar && perkTier(heroChar, "march") >= KC_A_COMMANDERS_MARCH_AND_NAVAL_MASTERY_ON_THE_GROUND_AND_AT_SEA.theMasteryTierOfMarchThatDoublesTheGroundsBonuses) _tmod = _tmod > 1 ? 1 + (_tmod - 1) * KC_A_COMMANDERS_MARCH_AND_NAVAL_MASTERY_ON_THE_GROUND_AND_AT_SEA.theTimesMarchsMasteryRaisesEachBonusOfTheGround : Math.max(1, _tmod);
 		if (army._laNoTerrain && _tmod > 1) _tmod = 1;
-		let terrainMultFinal = _tmod * sp;
+		const terrainMultFinal = _tmod * sp;
 		str = Math.floor(str * terrainMultFinal);
 		if (_tr && Math.abs(terrainMultFinal - 1) > 1e-9) _tr.push({ reason: {
 			kind: "the ground",
@@ -70396,8 +70678,8 @@ function whatASkillsRiseBringsToAHerosMaximumHp(turnContext, ch, skillsBefore) {
 function forceMarker(turnContext, theForce, playerIdx, role, armies, howItComesOn, opts) {
 	const { G } = turnContext;
 	const color = playerIdx != null && G.players[playerIdx] ? G.players[playerIdx].color || null : null;
-	const guard = !!(opts && opts.guard);
-	const arr = (armies || []).map((a) => ({
+	const guard = !!opts?.guard;
+	const arr = (armies ?? []).map((a) => ({
 		type: a.type,
 		quality: a.quality,
 		unitName: a.unitName || "",
@@ -70405,17 +70687,17 @@ function forceMarker(turnContext, theForce, playerIdx, role, armies, howItComesO
 		phantom: !!a._phantom,
 		skeletal: !!a._isSkeletal,
 		wildHunt: a._wildHuntUntilTurn != null,
-		wildHuntUntil: a._wildHuntUntilTurn != null ? a._wildHuntUntilTurn : null
+		wildHuntUntil: a._wildHuntUntilTurn ?? null
 	}));
 	const _cmdr = opts?.itsCommander;
 	return {
 		kind: "a force drawn up for battle",
 		theForce,
-		fallenCommandersName: _cmdr && _cmdr.alive === false && _cmdr._leaderlessHost ? _cmdr.name.replace(" (wandering)", "") : null,
+		fallenCommandersName: _cmdr && !_cmdr.alive && _cmdr._leaderlessHost ? _cmdr.name.replace(" (wandering)", "") : null,
 		color,
 		neutral: playerIdx == null,
 		guard,
-		role: role || "",
+		role: role ?? "",
 		howItComesOn: howItComesOn ?? null,
 		armies: arr
 	};
@@ -70432,7 +70714,7 @@ function theDefendersWithNoGuardToLeadThem(prov, neutralGuardHero) {
 	};
 }
 function battlecryOf(ch) {
-	const n = ch && ch.encounterPlan && ch.encounterPlan.notes;
+	const n = ch?.encounterPlan?.notes;
 	return typeof n === "string" ? n.trim() : "";
 }
 function pushBattlecry(narrative, ch, foeName) {
@@ -70448,8 +70730,8 @@ function pushBattlecry(narrative, ch, foeName) {
 function druidShortfallLine(turnContext, sideName, ch, force, align) {
 	if (!ch) return null;
 	const shortfalls = [];
-	(force || []).forEach((a) => {
-		if (!a || a._phantom) return;
+	(force ?? []).forEach((a) => {
+		if (a._phantom) return;
 		const pen = druIdPenaltyMult(ch, a, align, dragonTamed(turnContext, ch, a), turnContext.G.characters);
 		if (!(pen < 1)) return;
 		shortfalls.push({
@@ -70467,8 +70749,8 @@ function druidShortfallLine(turnContext, sideName, ch, force, align) {
 }
 function terrainNoteList(force, terrain) {
 	const marked = [];
-	(force || []).forEach((a) => {
-		if (!a || a._phantom) return;
+	(force ?? []).forEach((a) => {
+		if (a._phantom) return;
 		const combined = terrainMod(a.type, terrain) * seaPenalty(a.type, terrain);
 		if (combined < KC_THE_GROUNDS_FACTORS_A_BATTLES_NOTE_NAMES_A_UNIT_FOR.below || combined > KC_THE_GROUNDS_FACTORS_A_BATTLES_NOTE_NAMES_A_UNIT_FOR.above) marked.push({
 			unitType: a.type,
@@ -70478,21 +70760,21 @@ function terrainNoteList(force, terrain) {
 	return marked.length ? marked : null;
 }
 function emitBattle(turnContext, battle, prov, ph, participants, opts) {
-	opts = opts || {};
-	const parts = (participants || []).filter((x) => x != null);
-	const provinceId = prov && prov.id;
+	opts = opts ?? {};
+	const parts = (participants ?? []).filter((x) => x != null);
+	const provinceId = prov?.id;
 	const fight = {
 		type: "combat",
 		...seenThereInItsProvinceElseByTheWorld({
 			realms: parts,
-			actor: opts.actor != null ? opts.actor : null
+			actor: opts.actor ?? null
 		}, "battle", provinceId),
 		phase: ph ?? THE_PHASE_THE_LINE_IS_WRITTEN_IN,
 		hero: opts.charId ?? THE_HERO_WHOSE_ORDER_IS_RESOLVING,
-		heroes: opts.charIds || null
+		heroes: opts.charIds ?? null
 	};
 	const _bid = ++turnContext._battleSeq;
-	const _lines = battle && battle.narrative || [];
+	const _lines = battle?.narrative ?? [];
 	_lines.forEach((line) => {
 		emitNarrLine(turnContext, line, {
 			...fight,
@@ -71012,7 +71294,7 @@ function pcHitChance(turnContext, attacker, defender) {
 	const _guardCap = Math.max(0, temperOf(defender.temper).defence || 0);
 	return Math.max(PC_HIT_MIN, Math.min(PC_HIT_MAX - _guardCap, dispFloor(chance)));
 }
-function pcMeleeDamage(attacker, defender) {
+function pcMeleeDamage(attacker) {
 	const baseOfGrade = GUARDIAN_MELEE_BASE;
 	const _dsk = Math.max(0, (attacker.meleeRaw ?? (attacker.melee || 0)) - (Number(attacker.status?.meleeDown) || 0));
 	const _gd = attacker.kind === "monster";
@@ -71489,7 +71771,7 @@ function pcTryCounter(turnContext, hero, foe, narrative, chan) {
 	if (kcRng() * 100 < hit) {
 		hero._didMelee = true;
 		pcCombatXP(turnContext, hero, "melee");
-		const dmg = pcMeleeDamage(hero, foe);
+		const dmg = pcMeleeDamage(hero);
 		narrate(narrative, {
 			kind: "the hero seizes the opening and counterattacks",
 			heroName: hero.name,
@@ -71533,7 +71815,7 @@ function pcMeleeStrike(turnContext, actor, foe, narrative) {
 	if (roll <= hitI) {
 		actor._didMelee = true;
 		pcCombatXP(turnContext, actor, "melee");
-		const dealt = pcTakeHit(turnContext, foe, pcMeleeDamage(actor, foe), narrative, actor.name, "blow");
+		const dealt = pcTakeHit(turnContext, foe, pcMeleeDamage(actor), narrative, actor.name, "blow");
 		if (dealt) narrate(narrative, {
 			kind: "a fighter strikes the foe",
 			actorName: actor.name,
@@ -71631,7 +71913,7 @@ function pcFreeStrike(turnContext, actor, foe, narrative) {
 	if (roll <= hitI) {
 		actor._didMelee = true;
 		pcCombatXP(turnContext, actor, "melee");
-		const dealt = pcTakeHit(turnContext, foe, pcMeleeDamage(actor, foe), narrative, actor.name, "free strike");
+		const dealt = pcTakeHit(turnContext, foe, pcMeleeDamage(actor), narrative, actor.name, "free strike");
 		if (dealt) narrate(narrative, {
 			kind: "a fighter lands the free strike",
 			actorName: actor.name,
@@ -72181,7 +72463,7 @@ function pcMonsterSpecial(turnContext, actor, foe, sp, narrative, state) {
 	let dealt = 0;
 	const _w = sp.dmgW ?? null;
 	if (_w !== 0) {
-		let d = _w != null ? Math.max(1, Math.round(pcMeleeDamage(actor, foe) * _w)) : rng(...aDamageRangeAsTheDiceReadIt$1(sp.dmg));
+		let d = _w != null ? Math.max(1, Math.round(pcMeleeDamage(actor) * _w)) : rng(...aDamageRangeAsTheDiceReadIt$1(sp.dmg));
 		if (/hits twice/i.test(eff)) d *= 2;
 		dealt = pcTakeHit(turnContext, foe, d, narrative, actor.name, sp.name);
 		if (dealt) narrate(narrative, {
@@ -73286,7 +73568,7 @@ function resolvePersonalCombat(turnContext, A, B, opts) {
 		_sm = _stepMark();
 		if (A.hp <= 0 || B.hp <= 0) break;
 		if (state.mirror) {
-			const { caster, victim, phantasm } = state.mirror;
+			const { caster, victim } = state.mirror;
 			const theVictimsHero = asItsGuardReadsIt(victim.ref);
 			const casterAsGuarded = asItsGuardReadsIt(caster);
 			const theCastersHeroOrGuardian = casterAsGuarded ? asItsGuardReadsIt(casterAsGuarded.ref) : null;
@@ -73326,7 +73608,7 @@ function resolvePersonalCombat(turnContext, A, B, opts) {
 			while (free > 0 && foe.hp > 0 && state.range === "melee") {
 				const hit = pcHitChance(turnContext, actor, foe);
 				if (kcRng() * 100 < hit) {
-					const dmg = pcMeleeDamage(actor, foe);
+					const dmg = pcMeleeDamage(actor);
 					narrate(narrative, {
 						kind: "a fighter takes a free strike at the foe",
 						actorName: actor.name,
@@ -73408,7 +73690,7 @@ function resolvePersonalCombat(turnContext, A, B, opts) {
 		const hisHero = asItsGuardReadsIt(cbt.ref);
 		if (cbt.kind === "character" && hisHero) hisHero.hp = Math.max(0, Math.round(cbt.hp));
 	});
-	let _mercyShift = [];
+	const _mercyShift = [];
 	const _mercyAt = (fm) => {
 		let at = fm?.arr === narrative && fm.idx <= narrative.length ? fm.idx : narrative.length;
 		_mercyShift.forEach(([ix, n]) => {
@@ -74416,6 +74698,44 @@ function theCaptivesSettleAtThePhasesEnd(turnContext, disperseDeadCharArmies) {
 	}
 }
 // src/engine/battle/evil-terror.ts
+/** Lays a stack of a realm's Terror on a province, and notes the province for the word its holder gets as the turn ends
+*  (R-574: tellEachRealmOfTheNewTerrorOnItsLand). */
+function layAStackItsHolderWillHearOf(turnContext, prov, byPlayer, theShare) {
+	layATerrorStackOnAProvince(prov, turnContext.G.turn, byPlayer, theShare);
+	turnContext.theProvincesNewTerrorWasLaidOn.add(prov.id);
+}
+/** Tells each realm, in one line of its Realm Events, of the provinces it holds that new Terror was laid on this turn:
+*  each one's stacks now, and whose Terror it is once it has met that realm (R-574). Called as the new turn begins, once
+*  the old stacks have faded, so that the count is the one its map shows; a province lost since, or freed of its
+*  Terror, is left out. It never says how long the Terror lasts (R-573), who laid it or how. */
+function tellEachRealmOfTheNewTerrorOnItsLand(turnContext) {
+	const { G, theProvincesNewTerrorWasLaidOn } = turnContext;
+	const whatEachHolderIsTold = /* @__PURE__ */ new Map();
+	for (const prov of G.world.provinces) {
+		if (!theProvincesNewTerrorWasLaidOn.has(prov.id) || prov.owner == null || !terrorLingersOnAProvince(prov)) continue;
+		const itsRealm = prov._terrorisedBy;
+		const told = whatEachHolderIsTold.get(prov.owner) ?? [];
+		told.push({
+			provinceName: prov.name,
+			stacks: Math.min(TERROR_MAX_STACKS, prov._terrorStacks),
+			itsRealmsName: itsRealm !== void 0 && realmHasMet(turnContext, prov.owner, itsRealm) ? G.players[itsRealm]?.name ?? null : null
+		});
+		whatEachHolderIsTold.set(prov.owner, told);
+	}
+	for (const [holder, provinces] of whatEachHolderIsTold) emit(turnContext, {
+		type: "system",
+		fact: {
+			kind: "a realm is told of the new Terror on its land",
+			provinces
+		},
+		audience: {
+			actor: null,
+			realms: [holder]
+		},
+		hero: null,
+		phase: THE_PHASE_THE_LINE_IS_WRITTEN_IN
+	});
+}
 /** A realm's share a stack: the base tenth, and what its discoveries add (ae03 Reign of Terror: the discoveries'
 *  registry's: "fate: a realm's discoveries add to the terror a victory leaves"). */
 function theShareAStackOfARealmsTerror(turnContext, byPlayer) {
@@ -74430,7 +74750,7 @@ function spreadTerror(turnContext, battleProv, byPlayer, narrative) {
 		if (seen.has(tp.id)) return;
 		seen.add(tp.id);
 		if (tp.owner === byPlayer) return;
-		layATerrorStackOnAProvince(tp, G.turn, byPlayer, theShare);
+		layAStackItsHolderWillHearOf(turnContext, tp, byPlayer, theShare);
 	});
 	if (narrative) {
 		const adjNames = around.filter((n) => n.owner !== byPlayer).map((n) => n.name).filter(Boolean);
@@ -74452,7 +74772,7 @@ function layTerrorWhereAnEvilRealmsHeroSlaysAHero(turnContext, prov, theSlayersR
 	if (!prov || theSlayersRealm == null) return false;
 	if (!doesARealmsAlignmentLayTerrorAfterItsVictory(G.players[theSlayersRealm]?.alignment)) return false;
 	if (prov.owner === theSlayersRealm) return false;
-	layATerrorStackOnAProvince(prov, G.turn, theSlayersRealm, theShareAStackOfARealmsTerror(turnContext, theSlayersRealm));
+	layAStackItsHolderWillHearOf(turnContext, prov, theSlayersRealm, theShareAStackOfARealmsTerror(turnContext, theSlayersRealm));
 	return true;
 }
 /** Spread Dread on the province where a realm's hero stands: one stack of its Terror where none lies; where Terror
@@ -74460,7 +74780,7 @@ function layTerrorWhereAnEvilRealmsHeroSlaysAHero(turnContext, prov, theSlayersR
 *  The stacks it renewed, or 'a stack is laid'. */
 function spreadDreadWhereAHeroStands(turnContext, prov, byPlayer) {
 	if (terrorLingersOnAProvince(prov)) return { theStacksRenewed: everyStackOfTerrorOnAProvinceStartsItsTurnsAgain(prov, turnContext.G.turn) };
-	layATerrorStackOnAProvince(prov, turnContext.G.turn, byPlayer, theShareAStackOfARealmsTerror(turnContext, byPlayer));
+	layAStackItsHolderWillHearOf(turnContext, prov, byPlayer, theShareAStackOfARealmsTerror(turnContext, byPlayer));
 	return "a stack is laid";
 }
 /** Whether a host of this realm feels the Terror on a province: the realm whose Terror it is, or its ally (R-309). */
@@ -74470,16 +74790,16 @@ function doesTheAttackerFeelTheTerror(turnContext, theTerrorsRealm, theAttackers
 function weakenTheDefendersByTheTerrorThere(turnContext, prov, defenders, theAttackersRealm, narrative) {
 	if (!terrorLingersOnAProvince(prov)) return false;
 	const theTerrorsRealm = prov._terrorisedBy;
-	if (theTerrorsRealm === void 0 || theTerrorsRealm === null) return false;
+	if (theTerrorsRealm == null) return false;
 	if (prov.owner === theTerrorsRealm) {
 		liftTheTerrorFromAProvinceItsRealmHolds(prov);
 		return false;
 	}
 	if (theAttackersRealm == null || !doesTheAttackerFeelTheTerror(turnContext, theTerrorsRealm, theAttackersRealm)) return false;
 	const stacks = Math.min(TERROR_MAX_STACKS, prov._terrorStacks);
-	const _tp = prov._terrorPct || TERROR_PCT_PER_STACK;
+	const _tp = (prov._terrorPct ?? 0) || TERROR_PCT_PER_STACK;
 	const frac = Math.min(_tp * stacks, _tp * TERROR_MAX_STACKS);
-	(defenders || []).forEach((d) => {
+	(defenders ?? []).forEach((d) => {
 		d._terrorMult = Math.max(0, 1 - frac);
 	});
 	if (narrative) narrate(narrative, {
@@ -75231,22 +75551,20 @@ function handleHeroDeath(turnContext, deadChar, killerChar, opts) {
 	deadChar.alive = false;
 	deadChar.killedThisTurn = true;
 	delete deadChar.vow;
-	try {
-		recordForTheStatistics(turnContext, {
-			kind: "a hero's death, for the statistics",
-			record: {
-				ph: thePhaseADeathOrACaptureIsRecordedIn(turnContext),
-				charId: deadChar.id,
-				name: deadChar.name,
-				pi: deadChar.player,
-				king: Boolean(asItsGuardReadsIt(deadChar.isKing)),
-				prov: deadChar.location,
-				killerPi: killerChar?.player ?? null,
-				killerId: killerChar ? killerChar.id : null,
-				how: (opts.cause ?? "") || (killerChar ? killerChar.player != null ? "character" : "neutral" : "other")
-			}
-		});
-	} catch {}
+	recordForTheStatistics(turnContext, () => ({
+		kind: "a hero's death, for the statistics",
+		record: {
+			ph: thePhaseADeathOrACaptureIsRecordedIn(turnContext),
+			charId: deadChar.id,
+			name: deadChar.name,
+			pi: deadChar.player,
+			king: Boolean(asItsGuardReadsIt(deadChar.isKing)),
+			prov: deadChar.location,
+			killerPi: killerChar?.player ?? null,
+			killerId: killerChar ? killerChar.id : null,
+			how: (opts.cause ?? "") || (killerChar ? killerChar.player != null ? "character" : "neutral" : "other")
+		}
+	}));
 	flushDeferredSkillLogsFor(turnContext, deadChar.id);
 	delete deadChar._defend;
 	delete deadChar._pursuit;
@@ -75267,7 +75585,7 @@ function preBattleDuel(turnContext, atk, def, narrative) {
 		atkMorale,
 		defMorale
 	};
-	if (atk.alive === false || def.alive === false) return {
+	if (!atk.alive || !def.alive) return {
 		atkMorale,
 		defMorale
 	};
@@ -75291,7 +75609,7 @@ function preBattleDuel(turnContext, atk, def, narrative) {
 	ensureEncounterPlan(turnContext, atk);
 	ensureEncounterPlan(turnContext, def);
 	let atkStance = duelStanceOf(atk), defStance = duelStanceOf(def);
-	const _botVsChief = (me, foe) => !!(me && me.player != null && _botPlayerIdx && _botPlayerIdx.has(me.player) && foe && foe.player === null && foe._isNeutralGuard);
+	const _botVsChief = (me, foe) => me.player != null && _botPlayerIdx.has(me.player) && foe.player === null && !!foe._isNeutralGuard;
 	if (_botVsChief(atk, def) && theDuelStanceAVowsBondHoldsAHeroTo(atk) === null) atkStance = "refuse";
 	if (_botVsChief(def, atk) && theDuelStanceAVowsBondHoldsAHeroTo(def) === null) defStance = "refuse";
 	if (atkStance !== "challenge" && defStance !== "challenge") return {
@@ -75332,7 +75650,7 @@ function preBattleDuel(turnContext, atk, def, narrative) {
 		if (_escapesTheEnd(realLoser)) {
 			narrate(narrative, _garrethEscapeLine(realLoser));
 			const _gHp = Math.max(1, realLoser.maxHp ? Math.round(realLoser.maxHp / KC_A_PRE_BATTLE_DUELS_FIGURES.theNumberHisMostHpIsDividedByForAHeroWhoEscapesTheKillingBlow) : 1);
-			if (realLoser.hp == null || realLoser.hp <= 0) realLoser.hp = _gHp;
+			if (!(realLoser.hp > 0)) realLoser.hp = _gHp;
 			const theLoserAsGuarded = loser;
 			if (loser !== realLoser && (theLoserAsGuarded.hp == null || theLoserAsGuarded.hp <= 0)) loser.hp = realLoser.hp;
 			realLoser.alive = true;
@@ -76406,15 +76724,15 @@ function raidLandedHere(turnContext, ch, prov) {
 	const { G } = turnContext;
 	if (!ch || !prov || prov.terrain === "sea") return false;
 	const k = ch._raidCarriedAt;
-	if (k && k.turn === G.turn && k.prov === prov.id) return true;
+	if (k?.turn === G.turn && k.prov === prov.id) return true;
 	if (ch._raidCoastTurn !== G.turn) return false;
 	const l = ch._seaLandingAt;
 	return !!l && l.turn === G.turn && l.prov === prov.id;
 }
 function landingPartyFlags(turnContext, party, prov) {
 	const { G } = turnContext;
-	const o = { _amphibiousAssault: (party || []).some((m) => m && m._amphibiousAssault) };
-	if (prov && (party || []).some((m) => raidLandedHere(turnContext, m, prov))) o._raidCarriedAt = {
+	const o = { _amphibiousAssault: (party ?? []).some((m) => m._amphibiousAssault) };
+	if (prov && (party ?? []).some((m) => raidLandedHere(turnContext, m, prov))) o._raidCarriedAt = {
 		turn: G.turn,
 		prov: prov.id
 	};
@@ -77537,30 +77855,28 @@ function theCasualtiesTheRoutAndTheEndOfTheBattleAgainstTheDefenders(turnContext
 		betweenTwoHeroesHosts: false
 	};
 	const _telAtkLost = armies.filter((a) => a && a._died && !a._phantom).length + theBattlesState._npcAtkSunkLost, _telDefLost = defenders.filter((a) => a && a._died && !a._phantom).length + theBattlesState._npcSunkLost + theBattlesState._npcDefWinLost;
-	try {
-		recordForTheStatistics(turnContext, {
-			kind: "a battle fought, for the statistics",
-			record: {
-				ph: turnContext._logCtx.phase ?? turnContext._currentPhase,
-				prov: prov.id,
-				terrain: prov.terrain,
-				kind: defHero ? defHero.player != null ? "pvp" : "guard" : prov.owner != null && prov.owner !== c.player ? "garrison" : "neutral",
-				atkPi: c.player,
-				atkChar: c.id,
-				defPi: defHero ? defHero.player ?? null : prov.owner != null && prov.owner !== c.player ? prov.owner : null,
-				defChar: defHero ? defHero.id : null,
-				atkStr: Math.round(atkBaseStr),
-				defStr: Math.round(defBaseStr),
-				S: Math.round((_fort.S || 0) * 1e3) / 1e3,
-				atkUnits: armies.filter((a) => a && !a._phantom).length,
-				defUnits: defenders.filter((a) => a && !a._phantom).length,
-				won,
-				atkLost: _telAtkLost,
-				defLost: _telDefLost,
-				carry: prov._carryOnRounds ?? 0
-			}
-		});
-	} catch {}
+	recordForTheStatistics(turnContext, () => ({
+		kind: "a battle fought, for the statistics",
+		record: {
+			ph: turnContext._logCtx.phase ?? turnContext._currentPhase,
+			prov: prov.id,
+			terrain: prov.terrain,
+			kind: defHero ? defHero.player != null ? "pvp" : "guard" : prov.owner != null && prov.owner !== c.player ? "garrison" : "neutral",
+			atkPi: c.player,
+			atkChar: c.id,
+			defPi: defHero ? defHero.player ?? null : prov.owner != null && prov.owner !== c.player ? prov.owner : null,
+			defChar: defHero ? defHero.id : null,
+			atkStr: Math.round(atkBaseStr),
+			defStr: Math.round(defBaseStr),
+			S: Math.round((_fort.S || 0) * 1e3) / 1e3,
+			atkUnits: armies.filter((a) => a && !a._phantom).length,
+			defUnits: defenders.filter((a) => a && !a._phantom).length,
+			won,
+			atkLost: _telAtkLost,
+			defLost: _telDefLost,
+			carry: prov._carryOnRounds ?? 0
+		}
+	}));
 	return {
 		won,
 		narrative,
@@ -78185,7 +78501,7 @@ function bothSidesPreBattleMagicAndArmySpellsInTheBattleBetweenHeroes(turnContex
 				caster.armies = asItsGuardReadsIt(caster.armies) ?? [];
 				caster.armies.push(unit);
 				const rc = G.characters.find((x) => x.id === caster.id);
-				if (rc && rc !== caster) {
+				if (rc && rc !== caster && !unit._phantom) {
 					rc.armies = asItsGuardReadsIt(rc.armies) ?? [];
 					rc.armies.push(unit);
 				}
@@ -79278,30 +79594,28 @@ function theCasualtiesTheRoutAndTheEndOfTheBattleBetweenHeroes(turnContext, atk,
 		betweenTwoHeroesHosts: true
 	};
 	_tallyLost();
-	try {
-		recordForTheStatistics(turnContext, {
-			kind: "a battle fought, for the statistics",
-			record: {
-				ph: turnContext._logCtx.phase ?? turnContext._currentPhase,
-				prov: prov.id,
-				terrain: prov.terrain,
-				kind: "pvp",
-				atkPi: atk.player,
-				atkChar: atk.id,
-				defPi: def.player,
-				defChar: def.id,
-				atkStr: Math.round(atkBaseStr),
-				defStr: Math.round(defBaseStr),
-				S: Math.round((_fortP.S || 0) * 1e3) / 1e3,
-				atkUnits: theAttackersLedIn,
-				defUnits: theDefendersLedIn,
-				won,
-				atkLost: theBattlesState._mAtkLost,
-				defLost: theBattlesState._mDefLost,
-				carry: prov._carryOnRounds ?? 0
-			}
-		});
-	} catch {}
+	recordForTheStatistics(turnContext, () => ({
+		kind: "a battle fought, for the statistics",
+		record: {
+			ph: turnContext._logCtx.phase ?? turnContext._currentPhase,
+			prov: prov.id,
+			terrain: prov.terrain,
+			kind: "pvp",
+			atkPi: atk.player,
+			atkChar: atk.id,
+			defPi: def.player,
+			defChar: def.id,
+			atkStr: Math.round(atkBaseStr),
+			defStr: Math.round(defBaseStr),
+			S: Math.round((_fortP.S || 0) * 1e3) / 1e3,
+			atkUnits: theAttackersLedIn,
+			defUnits: theDefendersLedIn,
+			won,
+			atkLost: theBattlesState._mAtkLost,
+			defLost: theBattlesState._mDefLost,
+			carry: prov._carryOnRounds ?? 0
+		}
+	}));
 	return {
 		won,
 		narrative,
@@ -79488,14 +79802,52 @@ var THE_BATTLE_BETWEEN_HEROES_STAGES_IN_THE_ORDER_THEY_RUN = [
 		]
 	}
 ];
+// src/engine/battle/the-last-battle-each-general-fought-this-turn.ts
+/** The generals of a host: its commander (none: a province's defenders with no hero to lead them) and every living
+*  hero one of whose companies fights in it. */
+function theGeneralsOfAHost(turnContext, host) {
+	if (!host) return [];
+	const itsCompanies = new Set(asItsGuardReadsIt(host.armies) ?? []);
+	const ids = /* @__PURE__ */ new Set([host.id]);
+	(asItsGuardReadsIt(turnContext.G.characters) ?? []).forEach((h) => {
+		if (h.alive && (asItsGuardReadsIt(h.armies) ?? []).some((a) => itsCompanies.has(a))) ids.add(h.id);
+	});
+	return [...ids];
+}
+/** The generals of each side, read as the battle begins. A hero on both lists (none today) is the attackers'. */
+function theGeneralsOfABattleAsItBegins(turnContext, theAttackers, theDefenders) {
+	const attackers = theGeneralsOfAHost(turnContext, theAttackers);
+	return {
+		theAttackers: attackers,
+		theDefenders: theGeneralsOfAHost(turnContext, theDefenders).filter((id) => !attackers.includes(id))
+	};
+}
+/** Notes the battle just decided as each of its generals' last this turn: the phase, and whether his side won. */
+function noteTheBattleItsGeneralsFought(turnContext, theGenerals, theAttackersWon) {
+	const ph = turnContext._currentPhase ?? 0;
+	theGenerals.theAttackers.forEach((id) => {
+		turnContext.theLastBattleEachGeneralFought[id] = {
+			ph,
+			won: theAttackersWon
+		};
+	});
+	theGenerals.theDefenders.forEach((id) => {
+		turnContext.theLastBattleEachGeneralFought[id] = {
+			ph,
+			won: !theAttackersWon
+		};
+	});
+}
 // src/engine/battle/battles-between-heroes.ts
 function combatVsChar(turnContext, atk, def, prov) {
 	const [{ run: theSetUpTheDuelAndTheSidesOfTheBattleBetweenHeroes }, { run: bothSidesPreBattleMagicAndArmySpellsInTheBattleBetweenHeroes }, { run: bothSidesArcheryFlakAndBreachInTheBattleBetweenHeroes }, { run: sanctuaryTheMasteryOrdersTheLinesTheFortuneAndTheResultOfTheBattleBetweenHeroes }, { run: theCasualtiesTheRoutAndTheEndOfTheBattleBetweenHeroes }] = THE_BATTLE_BETWEEN_HEROES_STAGES_IN_THE_ORDER_THEY_RUN;
+	const theGenerals = theGeneralsOfABattleAsItBegins(turnContext, atk, def);
 	const theSetUp = theSetUpTheDuelAndTheSidesOfTheBattleBetweenHeroes(turnContext, atk, def, prov);
 	bothSidesPreBattleMagicAndArmySpellsInTheBattleBetweenHeroes(turnContext, atk, def, theSetUp);
 	const theArcheryFlakAndBreach = bothSidesArcheryFlakAndBreachInTheBattleBetweenHeroes(turnContext, atk, def, prov, theSetUp, theSetUp.pvpFront);
 	const theBattle = theCasualtiesTheRoutAndTheEndOfTheBattleBetweenHeroes(turnContext, atk, def, prov, theSetUp, theArcheryFlakAndBreach, sanctuaryTheMasteryOrdersTheLinesTheFortuneAndTheResultOfTheBattleBetweenHeroes(turnContext, atk, def, prov, theSetUp, theArcheryFlakAndBreach));
 	liftABattlesSpellsFromItsCommanders([atk, def]);
+	noteTheBattleItsGeneralsFought(turnContext, theGenerals, theBattle.won);
 	const { theAttackersLedIn, theDefendersLedIn } = theSetUp;
 	if (theBattle.won) theBeatenCommanderIsTakenAfterABattle(turnContext, atk, def, theDefendersLedIn, theBattle.defLost);
 	else theBeatenCommanderIsTakenAfterABattle(turnContext, def, atk, theAttackersLedIn, theBattle.atkLost);
@@ -79589,7 +79941,7 @@ function provDistance(turnContext, fromId, toId) {
 	const { _distCache, G } = turnContext;
 	if (fromId == null || toId == null) return 1e400;
 	if (fromId === toId) return 0;
-	const key = fromId + ":" + toId;
+	const key = `${String(fromId)}:${String(toId)}`;
 	if (_distCache.has(key)) return _distCache.get(key);
 	const seen = /* @__PURE__ */ new Set([fromId]);
 	let frontier = [G.world.provinces[fromId]], d = 0;
@@ -79617,10 +79969,10 @@ function provSafePassageFor(turnContext, p, pi) {
 	const { G } = turnContext;
 	if (!p) return false;
 	const { owner } = p;
-	return aProvinceIsSafePassageForARealmsColumn(pi, owner, () => relationBetween(turnContext, pi, owner), () => (G.characters || []).some((g) => g && g.alive && g.player === null && g._isNeutralGuard && g.location === p.id && (g.armies || []).length > 0) || p._leaderlessDefenders === true && p.neutralDefenders.length > 0, () => theNeutralRealmWhoseHostStandsInTheWay(turnContext, pi, p) != null);
+	return aProvinceIsSafePassageForARealmsColumn(pi, owner, () => relationBetween(turnContext, pi, owner), () => (asItsGuardReadsIt(G.characters) ?? []).some((g) => g.alive && g.player === null && g._isNeutralGuard && g.location === p.id && (asItsGuardReadsIt(g.armies) ?? []).length > 0) || p._leaderlessDefenders === true && p.neutralDefenders.length > 0, () => theNeutralRealmWhoseHostStandsInTheWay(turnContext, pi, p) != null);
 }
 function stepTowardPreferSafe(turnContext, c, toId) {
-	return theStepAColumnTakesTowardAFarProvince((extraFilter) => stepTowardPath(turnContext, c, toId, extraFilter, true), toId, c && c.player != null, (p) => provSafePassageFor(turnContext, p, c.player));
+	return theStepAColumnTakesTowardAFarProvince((extraFilter) => stepTowardPath(turnContext, c, toId, extraFilter, true), toId, c.player != null, (p) => provSafePassageFor(turnContext, p, c.player));
 }
 function stepToward(turnContext, c, toId, extraFilter) {
 	const r = stepTowardPath(turnContext, c, toId, extraFilter);
@@ -79630,7 +79982,7 @@ function stepTowardPath(turnContext, c, toId, extraFilter, itIsAMarchsRoad = fal
 	const { G, seaCap } = turnContext;
 	const from = G.world.provinces[c.location];
 	if (!from || toId == null || c.location === toId) return null;
-	return theFirstStepOfAShortestRouteAColumnMayTake(c, seaCap[c.id] || "land", (c.armies || []).some((a) => a && SEA_TYPES.has(a.type)), G.world, from, toId, extraFilter, itIsAMarchsRoad);
+	return theFirstStepOfAShortestRouteAColumnMayTake(c, seaCap[c.id] ?? "land", (asItsGuardReadsIt(c.armies) ?? []).some((a) => SEA_TYPES.has(a.type)), G.world, from, toId, extraFilter, itIsAMarchsRoad);
 }
 // src/engine/rules-on-plain-values/the-kind-of-order-each-name-of-an-order-reads-as.ts
 /** The kind a row's names read as: its own key, or the kind it reads as (Pursue's). */
@@ -79717,9 +80069,8 @@ function hisOrderIsAMove(turnContext, c, order) {
 function buildPhaseIntents(turnContext, ph) {
 	const { G } = turnContext;
 	const intents = /* @__PURE__ */ new Map();
-	const turnOrders = G.turnOrders;
 	actingThisPhase(turnContext, ph).forEach((c) => {
-		const order = (turnOrders[c.id] ?? [])[ph] ?? null;
+		const order = (G.turnOrders[c.id] ?? [])[ph] ?? null;
 		const byNight = normaliseAction(order) === THE_HERO_ORDERS.night_attack.key && aNightAttackHeMayGive(turnContext, c, order);
 		const action = byNight || hisOrderIsAMove(turnContext, c, order) ? THE_HERO_ORDERS.move.key : normaliseAction(order);
 		const leadsArmy = (asItsGuardReadsIt(c.armies) ?? []).length > 0;
@@ -79769,23 +80120,21 @@ function phaseDependencies(turnContext, ph, intents) {
 }
 function phaseInitCompare(turnContext, ph) {
 	const { G } = turnContext;
-	const turnOrders = G.turnOrders;
 	return (a, b) => whichOfTwoHeroesActsFirstInAPhase({
 		id: a.id,
-		action: normaliseAction((turnOrders[a.id] ?? [])[ph]),
+		action: normaliseAction((G.turnOrders[a.id] ?? [])[ph]),
 		skills: theSkillsAHeroCounts(a)
 	}, {
 		id: b.id,
-		action: normaliseAction((turnOrders[b.id] ?? [])[ph]),
+		action: normaliseAction((G.turnOrders[b.id] ?? [])[ph]),
 		skills: theSkillsAHeroCounts(b)
 	});
 }
 function orderPhaseActors(turnContext, ph, intents) {
 	const { G } = turnContext;
-	const turnOrders = G.turnOrders;
 	return theOrderTheHeroesActInAPhase([...intents.values()].map(({ c }) => ({
 		id: c.id,
-		action: normaliseAction((turnOrders[c.id] ?? [])[ph]),
+		action: normaliseAction((G.turnOrders[c.id] ?? [])[ph]),
 		skills: theSkillsAHeroCounts(c),
 		c
 	})), phaseDependencies(turnContext, ph, intents)).map(({ c }) => c);
@@ -80753,23 +81102,41 @@ var theWageOfTheRisen = (companies) => companies * theWageOfACompany({
 	type: "",
 	_isSkeletal: true
 });
-var hisNecromancy = (c) => Number(asItsGuardReadsIt(c.skills)?.necromancy) || 0;
-var theNecromancers = (input) => aRealmOfThisCreedMayGiveTheAlignmentOrder(THE_ALIGNMENT_ORDERS["blight-the-land"], input.realm()?.alignment) ? theHeroesItOrders(input).filter((c) => hisNecromancy(c) >= 1) : [];
+/** The companies one cast of his raises once the orders before it are done, by his Necromancy as the turn counts it then:
+*  his items' levels, his creed's and his realm's barrows with it, and the aura of a comrade among those he stands
+*  among. None where he knows none by then: his staff is gone. */
+var theCompaniesHisCastRaises = (input, c, theOrdersBefore, beside = input.heroes()) => {
+	const level = theSchoolLevelAHeroCastsAtAfterTheseOrders(input, c, "necromancy", theOrdersBefore, beside);
+	return level >= 1 ? skeletalRaiseCount(level) : 0;
+};
+/** The realm's heroes who know Necromancy, by their training or by what they wear; not by a comrade's aura, which stays
+*  behind when one walks to the dead. */
+var theNecromancers = (input) => aRealmOfThisCreedMayGiveTheAlignmentOrder(THE_ALIGNMENT_ORDERS["blight-the-land"], input.realm()?.alignment) ? theHeroesItOrders(input).filter((c) => theSchoolLevelAHeroCastsAtAfterTheseOrders(input, c, "necromancy", [], [c]) >= 1) : [];
 var isABarrow = (input, id) => (input.view().provinces[id]?.features ?? []).some((f) => !!f.barrow);
-/** The graves his realm knows of in each province it holds: as many as its lore counted, else one cast's worth. */
-function theGravesOnItsLand(input) {
+/** The graves his realm may think lie in each province as the turn begins: where its lore tells of some, at each barrow
+*  it holds, and where a hero of its fought last turn; as many as its lore counted, else the most one cast raises. */
+function theGravesItMayThinkOf(input) {
 	const theMostOneCastRaises = skeletalRaiseCount(1e400);
-	return new Map([...input.view().sight.owned].flatMap((id) => {
-		const counted = botTheGravesTheLoreCounted(input, id);
-		return botKnowsGraves(input, id) || isABarrow(input, id) ? [[id, counted ?? theMostOneCastRaises]] : [];
+	const theBattlefields = new Set(theBattlesItsHeroesLedIn(input.realm(), input.turn - 1).map((x) => x.p));
+	const { provinces, sight } = input.view();
+	return new Map(provinces.flatMap(({ id }) => {
+		return botKnowsGraves(input, id) || theBattlefields.has(id) || sight.owned.has(id) && isABarrow(input, id) ? [[id, botTheGravesTheLoreCounted(input, id) ?? theMostOneCastRaises]] : [];
 	}));
+}
+/** The graves he may think lie on land he enters this turn, beside those his realm knows of: the dead of his own fight
+*  for it, or, unfought, those a new world lays where a people lives and no hero of the realm has been. */
+function theGravesOfLandHeEnters(input, id) {
+	const X = botTheProvinceOnTheMap(input, id);
+	if (!X || input.view().sight.owned.has(id)) return 0;
+	if (botTargetDefence(input, X) > 0) return skeletalRaiseCount(1e400);
+	return !isTheRaceTheWildsOrOneOfItsSubRaces(botTheRaceOfAProvinceAsItsMapShows(input, X)) && !input.view().provinces[id]?.seen.visited ? 1 : 0;
 }
 /** The dead within reach of a hero alone: the nearest barrow, else the nearest battlefield, with graves left. */
 function theDeadHeWalksTo(input, c, graves) {
 	const from = botTheProvinceOnTheMap(input, c.location);
 	const theMostSteps = THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.creedOrders.theProvincesAwayANecromancerGoesToTheDead;
 	const [theNearest] = [...graves].flatMap(([id, left]) => {
-		const d = left > 0 ? id === c.location ? 0 : botPathLen(input, input.seat, from, id, true) : null;
+		const d = left > 0 && input.view().sight.owned.has(id) ? id === c.location ? 0 : botPathLen(input, input.seat, from, id, true) : null;
 		return d !== null && d <= theMostSteps ? [{
 			id,
 			d,
@@ -80784,22 +81151,24 @@ function theDeadHeWalksTo(input, c, graves) {
 function theWayOfAMageToTheDead(input, c, L) {
 	if (!theNecromancers(input).some((x) => x.id === c.id)) return null;
 	if (!L.sig?.keptForTheDead && !botCanAfford(L, 0, theWageOfTheRisen(1))) return null;
-	const to = theDeadHeWalksTo(input, c, theGravesOnItsLand(input));
+	const to = theDeadHeWalksTo(input, c, theGravesItMayThinkOf(input));
 	return to === null ? null : theWayOfAHeroAlone(input, c.location, to, "To the dead");
 }
 /** Keeps back, before any host raises a company, the wages of the dead its necromancers could raise with one cast each:
-*  one who stands at graves, or who leads no companies and has some within his walk. */
+*  one who stands at graves, or who leads no companies and has some within his walk, and one whose host will fight. */
 function theWagesOfTheDeadAreKeptBack(input, L) {
-	const graves = theGravesOnItsLand(input);
+	const graves = theGravesItMayThinkOf(input);
 	const theGoldBefore = L.budget;
 	let theWages = 0;
-	for (const c of graves.size ? theNecromancers(input) : []) {
+	for (const c of theNecromancers(input)) {
 		const where = ((graves.get(c.location) ?? 0) > 0 ? c.location : null) ?? (leadsNoCompanies(c) && !c.isKing ? theDeadHeWalksTo(input, c, graves) : null);
-		if (where === null) continue;
-		const rise = Math.min(skeletalRaiseCount(hisNecromancy(c)), graves.get(where) ?? 0);
+		if (where === null && leadsNoCompanies(c)) continue;
+		const theDead = where === null ? 1e400 : graves.get(where) ?? 0;
+		const beside = where === null ? input.heroes() : theHeroesHeCastsAmongIn(input, c, where);
+		const rise = Math.min(theCompaniesHisCastRaises(input, c, [], beside), theDead);
 		if (!botCanAfford(L, 0, theWageOfTheRisen(rise))) continue;
 		botSpend(L, 0, theWageOfTheRisen(rise));
-		graves.set(where, (graves.get(where) ?? 0) - rise);
+		if (where !== null) graves.set(where, theDead - rise);
 		theWages += theWageOfTheRisen(rise);
 	}
 	(L.sig ??= {}).keptForTheDead = theWages ? {
@@ -80817,33 +81186,53 @@ function theNecromancersRaiseTheDead(input, L) {
 		botSpend(L, 0, -kept.theWages);
 	}
 	(L.sig ??= {}).keptForTheDead = void 0;
-	const graves = theGravesOnItsLand(input);
+	const graves = theGravesItMayThinkOf(input);
 	const theSpell = theNameOfTheSpell("skeletal-armies");
+	const aCast = () => ({
+		action: THE_HERO_ORDERS.cast_spell.key,
+		target: theSpell,
+		extra: "",
+		desc: "Cast Skeletal Armies"
+	});
+	/** The casts he has left to give in phase `p` of the plan, among the heroes he stands among then. */
+	const castsLeft = (c, plan, p, beside) => theCastsAHeroMayMakeAfterTheseOrders(input, c, "necromancy", plan.slice(0, p), beside) - plan.filter((o) => o?.action === THE_HERO_ORDERS.cast_spell.key && o.target === theSpell).length;
+	/** Whether a cast of his where he stands, after the orders before it, is worth its phase: some may rise, and the
+	*  realm can pay their wages, which are then set aside. */
+	const isACastPaidForAt = (c, at, theOrdersBefore, beside) => {
+		const dead = at === null ? 0 : graves.get(at) ?? 0;
+		const rise = Math.min(theCompaniesHisCastRaises(input, c, theOrdersBefore, beside), dead);
+		if (at === null || rise <= 0 || !botCanAfford(L, 0, theWageOfTheRisen(rise))) return false;
+		botSpend(L, 0, theWageOfTheRisen(rise));
+		graves.set(at, dead - rise);
+		return true;
+	};
 	/** Casts in the phases of the plan that give way, where he stands at graves; whether he casts at all. */
-	const heCasts = (c, plan, places) => {
-		let left = botCastLimit(input, c, "necromancy") - plan.filter((o) => o?.action === THE_HERO_ORDERS.cast_spell.key && o.target === theSpell).length;
+	const heCasts = (c, plan, places, beside) => {
 		let casts = false;
 		plan.forEach((o, p) => {
-			const at = places[p] ?? null;
-			const dead = at === null ? 0 : graves.get(at) ?? 0;
-			const rise = Math.min(skeletalRaiseCount(hisNecromancy(c)), dead);
-			if (left <= 0 || at === null || rise <= 0 || !givesWayToHisRealmsOwnOrder(o)) return;
-			if (!botCanAfford(L, 0, theWageOfTheRisen(rise))) return;
-			botSpend(L, 0, theWageOfTheRisen(rise));
-			graves.set(at, dead - rise);
-			plan[p] = {
-				action: THE_HERO_ORDERS.cast_spell.key,
-				target: theSpell,
-				extra: "",
-				desc: "Cast Skeletal Armies"
-			};
-			left--;
+			if (!givesWayToHisRealmsOwnOrder(o) || castsLeft(c, plan, p, beside) <= 0) return;
+			if (!isACastPaidForAt(c, places[p] ?? null, plan.slice(0, p), beside)) return;
+			plan[p] = aCast();
 			casts = true;
 		});
 		return casts;
 	};
+	/** Holds his host, and all who march with it, a phase wherever its next step would leave graves behind that a cast of
+	*  his could raise, while its plan ends in a phase to spare. */
+	const hisHostWaitsForHisCasts = (c) => {
+		for (let p = 0; p < THE_ORDERS_A_HERO_GIVES_IN_A_SEASON; p++) {
+			const plan = thePlanOfAHero(input, c);
+			const at = botOrderLocs(input, c)[p] ?? null;
+			if (at !== null && at !== c.location && !graves.has(at)) graves.set(at, theGravesOfLandHeEnters(input, at));
+			if (!isAMove(plan[p]) || castsLeft(c, plan, p) <= 0 || !givesWayToHisRealmsOwnOrder(plan.at(-1))) continue;
+			const theirs = theirPlansAPhaseLater(input, c, p);
+			if (!theirs || !isACastPaidForAt(c, at, plan.slice(0, p))) continue;
+			for (const x of theirs) writeThePlanOfAHero(input, x.c, x.c === c ? x.later.map((o, i) => i === p ? aCast() : o) : x.later);
+		}
+	};
 	const alone = new Set(theHeroesAloneWithNothingToDo(input).map((c) => c.id));
-	for (const c of theNecromancersNow) {
+	for (const c of [...theNecromancersNow].sort((a, b) => Number(b.isKing) - Number(a.isKing))) {
+		if (!leadsNoCompanies(c)) hisHostWaitsForHisCasts(c);
 		const plan = thePlanOfAHero(input, c);
 		const places = botOrderLocs(input, c);
 		const to = alone.has(c.id) ? theDeadHeWalksTo(input, c, graves) : null;
@@ -80851,7 +81240,7 @@ function theNecromancersRaiseTheDead(input, L) {
 		if (to !== null && way) {
 			plan.splice(0, plan.length, ...way, ...withNoStep(plan.slice(way.length)));
 			places.splice(0, places.length, ...plan.map((_, p) => p < way.length ? null : to));
-			if (heCasts(c, plan, places)) writeThePlanOfAHero(input, c, plan);
+			if (heCasts(c, plan, places, theHeroesHeCastsAmongIn(input, c, to))) writeThePlanOfAHero(input, c, plan);
 		} else if (heCasts(c, plan, places)) writeThePlanOfAHero(input, c, plan);
 	}
 }
@@ -80990,7 +81379,7 @@ function botSpecialistRoles(input, excluded) {
 		scholar: (land >= theCourt.theProvincesFromWhichTheCourtWantsASecondScholar ? theCourt.theScholarsALargerCourtWants : 1) + aChasedTitleWantsMore("scholar"),
 		spy: (met || turn >= theCourt.theTurnFromWhichTheCourtWantsASpyWithNoRealmMet ? war ? theCourt.theSpiesTheCourtWantsAtWar : 1 : 0) + aChasedTitleWantsMore("spy"),
 		thief: met || turn >= theCourt.theTurnFromWhichTheCourtWantsAThiefWithNoRealmMet ? 1 : 0,
-		mage: heroes.some((c) => BOT_SCHOOLS.some((k) => (Number(theSkillsOf$1(c)[k]) || 0) >= 1)) || turn >= theCourt.theTurnFromWhichTheCourtWantsAMageWithNoHeroKnowingASchool ? 1 + (land >= theCourt.theProvincesFromWhichTheCourtWantsASecondMage ? 1 : 0) : 0
+		mage: heroes.some((c) => BOT_SCHOOLS.some((k) => botSchoolLevelTheOrderCounts(input, c, k) >= 1)) || turn >= theCourt.theTurnFromWhichTheCourtWantsAMageWithNoHeroKnowingASchool ? 1 + (land >= theCourt.theProvincesFromWhichTheCourtWantsASecondMage ? 1 : 0) : 0
 	};
 	if (aTitleTheRealmChasesCountsTheDeedsOfTheRole(titles, "scout")) want.scout += theMoreAChasedTitleWants;
 	const slots = Math.max(Math.min(theCourt.theHeroesTheFeederReserveNeverSqueezesOut, heroes.length), heroes.length - (land >= theCourt.theProvincesFromWhichOneHeroIsKeptToMusterTroops ? 1 : 0));
@@ -81255,7 +81644,7 @@ function botScoutTarget(input, c, maxD) {
 		if (d == null || d > maxD) continue;
 		const theWork = THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.specialistsWork;
 		const wild = isTheRaceOneOfTheWildsSubRaces(botTheRaceOfAProvinceAsItsMapShows(input, X)) ? theWork.theWorthOfWildGroundToAScout : 0;
-		const sc = (A_PROVINCES_FULL_MAP - mapped) / theWork.theUnmappedPointsThatMakeAPointOfAScoutsTargetScore + wild + (itsOwn ? theWork.theWorthOfOwnGroundToAScout : 0) - d * theWork.whatEachStepAwayTakesOffAScoutsTarget;
+		const sc = (A_PROVINCES_FULL_MAP - mapped) / theWork.theUnmappedPointsThatMakeAPointOfAScoutsTargetScore + wild + (itsOwn ? theWork.theWorthOfOwnGroundToAScout + theWorthOfLookingForABarrowInItsOwnLand(input) : 0) - d * theWork.whatEachStepAwayTakesOffAScoutsTarget;
 		if (!best || sc > best.sc) best = {
 			X,
 			d,
@@ -81318,7 +81707,7 @@ function botRoamOrders(input, c, pre) {
 	return out;
 }
 function botCloakPre(input, c, pre, destProv) {
-	if ((Number(theSkillsOf$1(c).illusory) || 0) < 1 || pre.length >= THE_ORDERS_A_HERO_GIVES_IN_A_SEASON - 1) return pre;
+	if (theSchoolLevelAHeroCastsAtAfterTheseOrders(input, c, "illusory", pre) < 1 || pre.length >= THE_ORDERS_A_HERO_GIVES_IN_A_SEASON - 1) return pre;
 	if (pre.some((o) => o?.action === THE_HERO_ORDERS.cast_spell.key && o.target === theNameOfTheSpell("invisibility"))) return pre;
 	if (whetherTheProvinceIsItsOwnAsItsViewShows(input, destProv)) return pre;
 	const theKing = theKingAComputerMageHidesWithInvisibility(input, c, pre);
@@ -81737,13 +82126,14 @@ function botMageOrders(input, c, pre) {
 		desc: "Practice " + theLabelOf$1(weakSch) + " (mage)"
 	};
 	const schoolLevel = (school) => botSchoolLevelTheOrderCounts(input, c, school);
+	const schoolLevelIn = (school, provId) => botSchoolLevelTheOrderCounts(input, c, school, void 0, theHeroesHeCastsAmongIn(input, c, provId));
 	if (schoolLevel("psychic") >= 1) {
 		const heroesNow = input.heroes().filter((x) => x.alive && x.player === pi && !x.isKing && !x._isHeir).length;
 		let bestW = null;
 		if (heroesNow < botHeroCap(input)) for (const h of botTheHeroesItSeesAsItsViewShowsThem(input, pi)) {
 			if (!(h.player === null && !h._isNeutralGuard && !h.isKing && !whetherAHeroItSeesLeadsCompanies(input, h))) continue;
 			const d = h.location === c.location ? 0 : botPathLenAny(input, P, h.location, theMage.theProvincesAwayAMageLooksForAWandererToCharm);
-			if (d == null) continue;
+			if (d == null || schoolLevelIn("psychic", h.location) < 1) continue;
 			if (!bestW || d < bestW.d) bestW = {
 				h,
 				d
@@ -81795,7 +82185,10 @@ function botMageOrders(input, c, pre) {
 		if (bestG) {
 			const path = bestG.d > 0 ? botPathAny(input, P, bestG.X.id, theMage.theProvincesAwayAMageGoesToHexAGeneral) ?? [] : [];
 			if (path.length === bestG.d) {
-				const hexes = botCastPlan(input, c, bestG.X, { max: theMage.theMostCastsAMageGivesToHexAGeneral }).filter((o) => [
+				const hexes = botCastPlan(input, c, bestG.X, {
+					max: theMage.theMostCastsAMageGivesToHexAGeneral,
+					theOrdersBefore: pre
+				}).filter((o) => [
 					theNameOfTheSpell("curse"),
 					theNameOfTheSpell("psychic-blast"),
 					theNameOfTheSpell("telekinetic-storm")
@@ -81823,7 +82216,8 @@ function botMageOrders(input, c, pre) {
 		max: theMage.theMostCastsAMageGivesBesideAGeneral,
 		siege,
 		fighting: genHere && siege != null ? genHere : null,
-		threat: botNearbyThreat(input, c)
+		threat: botNearbyThreat(input, c),
+		theOrdersBefore: pre
 	});
 	if (casts.length) {
 		const out = [...pre, ...casts];
@@ -81840,6 +82234,7 @@ function botMageOrders(input, c, pre) {
 		let bestX = null;
 		for (const X of theProvincesItsViewListsWithGaps(input)) {
 			if (!X || X.id === P.id || X.terrain === "sea" || !botKnowsGraves(input, X.id)) continue;
+			if (schoolLevelIn("necromancy", X.id) < 1) continue;
 			if (botTheHolderAsItsMapShows(input, X) !== null && !whetherTheProvinceIsItsOwnAsItsViewShows(input, X)) continue;
 			const d = botPathLenAny(input, P, X.id, theMage.theProvincesAwayANecromancerGoesToBattlefieldDead);
 			if (d == null || pre.length + d >= THE_ORDERS_A_HERO_GIVES_IN_A_SEASON) continue;
@@ -81853,7 +82248,7 @@ function botMageOrders(input, c, pre) {
 			if (path.length === bestX.d) {
 				const graves = bestX.X;
 				const out = [...pre, ...path.map((d) => botMoveOrder(d, "To the battlefield dead of " + theNameItsViewOrMemoryGives(input, graves.id)))];
-				const lim = botCastLimit(input, c, "necromancy");
+				const lim = theCastsAHeroMayMakeAfterTheseOrders(input, c, "necromancy", out, [c]);
 				for (let i = 0; i < lim && out.length < THE_ORDERS_A_HERO_GIVES_IN_A_SEASON; i++) out.push({
 					action: "cast_spell",
 					target: theNameOfTheSpell("skeletal-armies"),
@@ -81870,6 +82265,7 @@ function botMageOrders(input, c, pre) {
 		const theView = input.view();
 		for (const X of theView.provinces) {
 			if (!whetherTheProvinceIsItsOwnAsItsViewShows(input, X) || X.terrain === "sea") continue;
+			if (schoolLevelIn("white", X.id) < 1) continue;
 			const d = X.id === P.id ? 0 : botPathLen(input, pi, P, X.id, true);
 			if (d == null || d > theMage.theProvincesAwayAWhiteMageGoesToBlessGround || pre.length + d >= THE_ORDERS_A_HERO_GIVES_IN_A_SEASON) continue;
 			let v = X.tax ?? 0;
@@ -81888,7 +82284,10 @@ function botMageOrders(input, c, pre) {
 		if (bestR && bestR.d > 0) {
 			const path = botPathDirs(input, pi, P, bestR.X.id, theMage.theProvincesAwayAWhiteMageGoesToBlessGround, true) ?? [];
 			if (path.length === bestR.d) {
-				const bl = botCastPlan(input, c, bestR.X, { max: theMage.theMostCastsAMageGivesToBlessAProvince }).filter((o) => o.target === theNameOfTheSpell("bless-province"));
+				const bl = botCastPlan(input, c, bestR.X, {
+					max: theMage.theMostCastsAMageGivesToBlessAProvince,
+					theOrdersBefore: pre
+				}).filter((o) => o.target === theNameOfTheSpell("bless-province"));
 				const blessed = bestR.X;
 				const out = [
 					...pre,
@@ -82073,7 +82472,8 @@ function botDefenderOrders(input, c, pre, post, L) {
 		botCastPlan(input, c, P, {
 			max: theDefenders.theMostCastsADefenderGives,
 			fighting: threat && armed ? c : null,
-			threat
+			threat,
+			theOrdersBefore: out
 		}).filter((o) => [
 			theNameOfTheSpell("bless-province"),
 			theNameOfTheSpell("illusory-terrain"),
@@ -82228,7 +82628,7 @@ function botScanTargets(input, c, P, myStr, T, visited) {
 				break;
 			}
 		}
-		let score = botTheWealthItKnowsOf(input, N) * T.taxScoreWeight - targetStr + (enemyTarget ? T.rivalBias : 0) + ec.value + ec.units * theMarch.theWorthOfEachUnitATargetsDefendersLead + terrainEdge + (ec.units > 0 ? T.rivalBias : 0) + trap + (enemyTarget && botAllyNear(input, N) ? T.rivalBias / theMarch.theNumberTheRivalBiasIsDividedByWhenAnAllyIsNearATarget : 0);
+		let score = botTheWealthItKnowsOf(input, N) * T.taxScoreWeight + theWorthOfGoingTowardsABarrow(input, N.id) - targetStr + (enemyTarget ? T.rivalBias : 0) + ec.value + ec.units * theMarch.theWorthOfEachUnitATargetsDefendersLead + terrainEdge + (ec.units > 0 ? T.rivalBias : 0) + trap + (enemyTarget && botAllyNear(input, N) ? T.rivalBias / theMarch.theNumberTheRivalBiasIsDividedByWhenAnAllyIsNearATarget : 0);
 		if (terrain === "sea") {
 			score -= c._botRole === "admiral" ? 0 : theMarch.whatSeaTakesOffATargetsScoreForAHostThatIsNotAnAdmirals;
 			if (botIsLoadedFleet(c.armies)) for (let j = 0; j < 6; j++) {
@@ -82345,7 +82745,7 @@ function botDistantStrike(input, c, where, myStr, T, maxHops) {
 				effMargin = botHostMargin(effMargin, ec.units + rem.units + ride.units);
 				if (tStr > 0 && strIn(theLand) * theSmitingAsTheComputerRealmKnowsIt(input, pi, theHolder) * theBeastsAreYoursAsTheComputerRealmKnowsIt(input, X) < tStr * effMargin) continue;
 				const terrainEdge = plainStr > 0 ? (strIn(theLand) / (plainStr * k) - 1) * theMarch.theWorthOfTheShareByWhichATargetsGroundRaisesAHostsForce : 0;
-				const v = botTheWealthItKnowsOf(input, X) * T.taxScoreWeight - tStr + (enemyTarget ? T.rivalBias : 0) + ec.value + ec.units * theMarch.theWorthOfEachUnitATargetsDefendersLead - depth * theMarch.whatEachStepOfMarchingTakesOffAStrikesTarget + terrainEdge + (ec.units > 0 ? T.rivalBias : 0) + (enemyTarget && botAllyNear(input, X) ? T.rivalBias / theMarch.theNumberTheRivalBiasIsDividedByWhenAnAllyIsNearATarget : 0);
+				const v = botTheWealthItKnowsOf(input, X) * T.taxScoreWeight + theWorthOfGoingTowardsABarrow(input, X.id) - tStr + (enemyTarget ? T.rivalBias : 0) + ec.value + ec.units * theMarch.theWorthOfEachUnitATargetsDefendersLead - depth * theMarch.whatEachStepOfMarchingTakesOffAStrikesTarget + terrainEdge + (ec.units > 0 ? T.rivalBias : 0) + (enemyTarget && botAllyNear(input, X) ? T.rivalBias / theMarch.theNumberTheRivalBiasIsDividedByWhenAnAllyIsNearATarget : 0);
 				if (sc == null || v > sc) sc = v;
 			}
 			if (sc != null && (!best || sc > best.sc)) best = {
@@ -82446,6 +82846,22 @@ function theHuntOfAHeroWithNoHost(input, c, P, T, L, thePhasesLeft) {
 }
 /** Whether a hero leads the Wild Hunt's beasts and nothing else: he marches as a host of his own. */
 var leadsAWildHuntAlone = (c) => !leadsNoCompanies(c) && c.armies.every((a) => a._wildHuntUntilTurn != null);
+/** Whether the king's plan has room for the mist in its first phase, and holds it now. Where his march waits a phase for
+*  it, those who march with him wait too. */
+function isTheMistCalledFirst(input, king, theMist) {
+	const orders = thePlanOfAHero(input, king);
+	const theFirstStep = orders.findIndex(isAMove);
+	if (!botPutSpring(orders, theMist)) return false;
+	if (theFirstStep >= 0 && orders.findIndex(isAMove) !== theFirstStep) {
+		const thePlans = theirPlansAPhaseLater(input, king);
+		if (!thePlans) return false;
+		thePlans.forEach(({ c, later }) => {
+			writeThePlanOfAHero(input, c, later);
+		});
+	}
+	writeThePlanOfAHero(input, king, orders);
+	return true;
+}
 /** Once the march is planned: the rites paid for, and the king's mist, for a host that attacks a realm at war from land
 *  the mist covers or in it. */
 function theRitesOnceTheMarchIsPlanned(input, L) {
@@ -82454,19 +82870,22 @@ function theRitesOnceTheMarchIsPlanned(input, L) {
 	const king = theHeroesItOrders(input).find((c) => c.isKing);
 	const mayCallIt = aRealmOfThisCreedMayGiveTheAlignmentOrder(THE_ALIGNMENT_ORDERS["call-the-mist"], input.realm()?.alignment);
 	if (!king || !mayCallIt) return;
-	const theMist = theMistABotsKingCalls(input, theLandItsHostsMarchInto(input).filter((m) => m.from !== null && botRelationRaw(input, input.seat, m.from) === THE_STATES_TWO_REALMS_STAND_IN.atWar).flatMap((m) => [m.was, m.at]));
-	if (!theMist) return;
-	const orders = thePlanOfAHero(input, king);
-	const theFirstStep = orders.findIndex(isAMove);
-	if (!botPutSpring(orders, theMist)) return;
-	if (theFirstStep >= 0 && orders.findIndex(isAMove) !== theFirstStep) {
-		const thePlans = theirPlansAPhaseLater(input, king);
-		if (!thePlans) return;
-		thePlans.forEach(({ c, later }) => {
-			writeThePlanOfAHero(input, c, later);
-		});
-	}
-	writeThePlanOfAHero(input, king, orders);
+	const theVeiled = theLandItsHostsMarchInto(input).filter((m) => m.from !== null && botRelationRaw(input, input.seat, m.from) === THE_STATES_TWO_REALMS_STAND_IN.atWar).flatMap(({ was, at, p }) => {
+		const theMist = theMistABotsKingCalls(input, [was, at]);
+		return theMist ? [{
+			theMist,
+			p
+		}] : [];
+	});
+	const [theFirst] = theVeiled;
+	if (!theFirst || isTheMistCalledFirst(input, king, theFirst.theMist)) return;
+	const plan = thePlanOfAHero(input, king);
+	const isBeforeAnAttack = (p) => theVeiled.some((m) => p < m.p);
+	const theSpare = plan.findIndex((o, p) => isBeforeAnAttack(p) && givesWayToHisRealmsOwnOrder(o));
+	const p = theSpare >= 0 ? theSpare : plan.findIndex((o, i) => isBeforeAnAttack(i) && o?.desc === "Watch");
+	if (p < 0) return;
+	plan[p] = theFirst.theMist;
+	writeThePlanOfAHero(input, king, plan);
 }
 // src/engine/bots/the-empty-land-a-good-realm-sends-its-lone-heroes-to-garrison.ts
 var isItTheWilds = (p) => !areAProvincesPeopleHumanoid(typeof p.race === "string" ? p.race : null);
@@ -82722,10 +83141,26 @@ function doesHisHostWaitForTheOther(input, c) {
 	if (!theOther || howManyHeLeads(c) <= howManyHeLeads(theOther) || botHomeThreat(input)) return false;
 	return howManyHeLeads(theOther) > 0 || theNearestLandThatRaisesCompanies(input, theOther) !== null;
 }
+/** The way of an Undead realm's commander of the second host to the nearest barrow it holds, while he has still to gather
+*  his host there: no steps when he stands at it; null for another creed, a hero who can't raise the dead, a host
+*  already gathered, a capital under threat, or no such barrow. */
+function theWayToGatherItAtABarrow(input, c, theMostHops) {
+	const { theCompaniesAnUndeadRealmsSecondHostGathersAtABarrow: theHostGathered } = THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.creedOrders;
+	const canHeRaiseTheDead = (Number(asItsGuardReadsIt(c.skills)?.necromancy) || 0) > 0;
+	if (!isItsCreedTheOneOfTheDead(input) || !canHeRaiseTheDead || howManyHeLeads(c) >= theHostGathered) return null;
+	if (botHomeThreat(input)) return null;
+	const { provinces, sight } = input.view();
+	const theBarrow = botNearestOf(input, c, provinces.filter((X) => sight.owned.has(X.id) && doesItsMapShowABarrowIn(input, X.id)), howManyHeLeads(c) === 0);
+	if (!theBarrow) return null;
+	const from = botTheProvinceOnTheMap(input, c.location);
+	return (botPathDirs(input, input.seat, from, theBarrow.X.id, theMostHops, howManyHeLeads(c) === 0) ?? []).flatMap((d) => d === void 0 ? [] : [botMoveOrder(d, "To raise a host of the dead at " + (theBarrow.X.name ?? ""))]);
+}
 /** The way of the second host's commander, while he leads no companies, to the nearest land that raises them: no steps
-*  when he stands there, null when there is none he can reach. */
+*  when he stands there, null when there is none he can reach. An Undead realm's gathers his at a barrow first. */
 function theWayToRaiseTheSecondHost(input, c, theMostHops) {
-	if (c.id !== botRoles(input).theSecondId || howManyHeLeads(c)) return null;
+	if (c.id !== botRoles(input).theSecondId) return null;
+	const theWayToABarrow = theWayToGatherItAtABarrow(input, c, theMostHops);
+	if (theWayToABarrow || howManyHeLeads(c)) return theWayToABarrow;
 	const theLand = theNearestLandThatRaisesCompanies(input, c);
 	if (!theLand) return null;
 	const hops = Math.min(theMostHops, THE_ORDERS_A_HERO_GIVES_IN_A_SEASON - 1);
@@ -82889,7 +83324,8 @@ function botResurrectErrands(input, all, roles, assigned) {
 		if (theWageHeWouldDraw && !botCanAfford(botLedger(input), 0, theWageHeWouldDraw)) return;
 		let best = null;
 		for (const c of all) {
-			if (assigned.has(c.id) || c._isHeir || botSchoolLevelTheOrderCounts(input, c, "white") < 1) continue;
+			if (assigned.has(c.id) || c._isHeir) continue;
+			if (botSchoolLevelTheOrderCounts(input, c, "white", void 0, theHeroesHeCastsAmongIn(input, c, X.id)) < 1) continue;
 			if (roles.leaders.includes(c.id) && theUnitsWithGapsOf$1(c).length) continue;
 			if (theHitPointsOf(c) < c.maxHp * theFallen.theShareOfHisMostHitPointsAMageMustHaveToWalkToRaiseTheFallen) continue;
 			const P = theProvincesItsViewLists$1(input)[c.location];
@@ -82914,7 +83350,8 @@ function botResurrectErrands(input, all, roles, assigned) {
 		const mv = [];
 		best.path.slice(0, THE_ORDERS_A_HERO_GIVES_IN_A_SEASON).forEach((d) => mv.push(aMoveOrderOnThePath(d, "To raise " + String(g.name))));
 		if (best.path.length <= THE_ORDERS_A_HERO_GIVES_IN_A_SEASON - 1) {
-			const casts = Math.min(botCastLimit(input, c, "white"), THE_ORDERS_A_HERO_GIVES_IN_A_SEASON - mv.length);
+			const theLimit = botCastLimit(input, c, "white", void 0, theHeroesHeCastsAmongIn(input, c, X.id));
+			const casts = Math.min(theLimit, THE_ORDERS_A_HERO_GIVES_IN_A_SEASON - mv.length);
 			for (let i = 0; i < casts; i++) mv.push({
 				action: "cast_spell",
 				target: theNameOfTheSpell("resurrect"),
@@ -83003,6 +83440,7 @@ function runBotMovement(theInputs, hooksHanded) {
 		const leaderAt = (provId) => leaders.find((l) => l.location === provId) ?? null;
 		const homeId = botHomeId(input);
 		theWagesOfTheDeadAreKeptBack(input, L);
+		theGoldForItsBlightsIsKeptBack(input, L);
 		thePricesOfTheHolyWarAreKeptBack(input, L);
 		itsSitesAreWokenFirst(input, L, roles, assigned).forEach((theOrders, id) => {
 			const c = all.find((x) => x.id === id);
@@ -83107,6 +83545,8 @@ function runBotMovement(theInputs, hooksHanded) {
 				if (theGarrison) pre.push(theGarrison);
 				const sig = botSignaturePre(input, c, P, L);
 				if (sig) pre.push(sig);
+				const theEmbargo = pre.length < THE_ORDERS_A_HERO_GIVES_IN_A_SEASON - 1 ? theEmbargoABotsKingLaysAfterHisBroker(input, c, L, sig) : null;
+				if (theEmbargo) pre.push(theEmbargo);
 				const theLey = sig || !isLeader || didHeStepAlongTheLeyLastTurnAndFightNoBattle(input, c) || armed && !homeThreat && hasHeAFightAhead(input, c, P, T) ? null : theLeyABotsHeroTakes(input, c, P, L, homeThreat != null && canHeAndItsCapitalMeet(input, c, homeThreat.force), (E) => !homeThreat && hasHeAFightAtWarFrom(input, c, E, T));
 				if (theLey) {
 					input.door.writeTheOrdersOf(c.id, botFillOrders(input, c, [...pre, theLey], []));
@@ -83131,7 +83571,7 @@ function runBotMovement(theInputs, hooksHanded) {
 				if (ip && pre.length < thePreparations.theOrdersAHeroHasPlannedBelowWhichAnItemOrderIsAdded) pre.push(ip);
 			}
 			if (!isLeader && !c.isKing && !c._isHeir) {
-				const _infSchool = !armed || botOnlySkeletal(c) ? botInfiltrateSchool(c) : null;
+				const _infSchool = !armed || botOnlySkeletal(c) ? botInfiltrateSchool(input, c, pre) : null;
 				if (_infSchool) {
 					const _inf = botInfiltrateOrders(input, c, pre, _infSchool, armed ? theColumns.theMostHopsACasterLeadingSkeletonsStepsToAnUndefendedProvince : botLandReach(input, c));
 					if (_inf) {
@@ -83233,13 +83673,13 @@ function runBotMovement(theInputs, hooksHanded) {
 			const maxHops = Math.max(0, Math.min(reach, THE_ORDERS_A_HERO_GIVES_IN_A_SEASON - pre.length));
 			const seaHops = armed && botSeaCap(c.armies, c) !== "land" ? Math.max(0, Math.min(theColumns.theMostHopsASeaGoingColumnSailsInASeason, botSeaReach(input, c) || reach, THE_ORDERS_A_HERO_GIVES_IN_A_SEASON - pre.length)) : 0;
 			const myStr = botBattleForce(input, c, null, "plain", void 0);
+			const theWayToRaiseIt = theWayToRaiseTheSecondHost(input, c, maxHops);
+			if (theWayToRaiseIt) {
+				input.door.writeTheOrdersOf(c.id, botFillOrders(input, c, pre, theWayToRaiseIt));
+				assigned.add(c.id);
+				return;
+			}
 			if (!armed) {
-				const theWay = theWayToRaiseTheSecondHost(input, c, maxHops);
-				if (theWay) {
-					input.door.writeTheOrdersOf(c.id, botFillOrders(input, c, pre, theWay));
-					assigned.add(c.id);
-					return;
-				}
 				const hp = theHitPointsOf(c), mhp = c.maxHp;
 				let bestH = null;
 				const _heroesNow = input.heroes().filter((x) => x.alive && x.player === pi && !x.isKing && !x._isHeir).length;
@@ -83274,6 +83714,22 @@ function runBotMovement(theInputs, hooksHanded) {
 							L.hired.add(wanderer.id);
 						}
 						input.door.writeTheOrdersOf(c.id, botFillOrders(input, c, pre, mv));
+						return;
+					}
+				}
+				if (!c.isKing && !isLeader && !roles.defenders.includes(c.id)) {
+					const theBlights = theBlightsAHeroGoesToLay(input, c, L, THE_ORDERS_A_HERO_GIVES_IN_A_SEASON - pre.length);
+					if (theBlights.length) {
+						input.door.writeTheOrdersOf(c.id, botFillOrders(input, c, pre, theBlights));
+						assigned.add(c.id);
+						return;
+					}
+				}
+				if (!c.isKing && !isLeader) {
+					const lo = botLairPlan(input, c, pre, L);
+					if (lo) {
+						input.door.writeTheOrdersOf(c.id, lo);
+						assigned.add(c.id);
 						return;
 					}
 				}
@@ -83322,7 +83778,8 @@ function runBotMovement(theInputs, hooksHanded) {
 							max: theCompanions.theMostCastsACompanionPlansForHisGeneralInOneSeason,
 							fighting: genAttacks ? gen : null,
 							siege: genAttacks ? botPlannedAttackTarget(input, gen) : null,
-							threat: botNearbyThreat(input, c)
+							threat: botNearbyThreat(input, c),
+							theOrdersBefore: pre
 						}).filter((o) => !(genAttacks && o.target === theNameOfTheSpell("flood"))).filter((o, i) => o.extra !== String(gen.id) || pre.length + i < firstMovePh);
 						const follow = [];
 						let cur = P;
@@ -83389,9 +83846,9 @@ function runBotMovement(theInputs, hooksHanded) {
 							assigned.add(c.id);
 							return;
 						}
-						if (botOffensiveMagic(c) >= 1) {
+						if (botOffensiveMagic(input, c, pre) >= 1) {
 							const raid = botRaidTarget(input, P, theUnarmed.theMostHopsARaiderSearchesForALandToRaid);
-							if (raid) {
+							if (raid && botOffensiveMagic(input, c, pre, theHeroesHeCastsAmongIn(input, c, raid.P.id)) >= 1) {
 								const mv = (botPathAny(input, P, raid.P.id, theUnarmed.theMostHopsARaiderSearchesForALandToRaid) ?? []).slice(0, Math.max(0, THE_ORDERS_A_HERO_GIVES_IN_A_SEASON - 1 - pre.length)).map((d) => aMoveOrderOnThePath(d, "Raid " + raid.P.name));
 								let dest = P;
 								for (const m of mv) {
@@ -83403,8 +83860,11 @@ function runBotMovement(theInputs, hooksHanded) {
 								const destHolder = botTheHolderAsItsMapShows(input, dest);
 								const inEnemy = destHolder != null && destHolder !== pi && botRelationRaw(input, pi, destHolder) === THE_STATES_TWO_REALMS_STAND_IN.atWar;
 								const theKing = theKingAComputerMageHidesWithInvisibility(input, c, pre);
-								const cloak = inEnemy && (Number(theSkillsOf(c).illusory) || 0) >= 1 && (invisibilityWouldHideTheHeroNow(c) || theKing !== null) && pre.length + mv.length < THE_ORDERS_A_HERO_GIVES_IN_A_SEASON ? [theCastOfInvisibilityAComputerMageGives(theKing, theNameOfTheSpell("invisibility"), "Cast Invisibility")] : [];
-								const casts = botCastPlan(input, c, dest, { max: THE_ORDERS_A_HERO_GIVES_IN_A_SEASON - pre.length - mv.length - cloak.length });
+								const cloak = inEnemy && theSchoolLevelAHeroCastsAtAfterTheseOrders(input, c, "illusory", pre) >= 1 && (invisibilityWouldHideTheHeroNow(c) || theKing !== null) && pre.length + mv.length < THE_ORDERS_A_HERO_GIVES_IN_A_SEASON ? [theCastOfInvisibilityAComputerMageGives(theKing, theNameOfTheSpell("invisibility"), "Cast Invisibility")] : [];
+								const casts = botCastPlan(input, c, dest, {
+									max: THE_ORDERS_A_HERO_GIVES_IN_A_SEASON - pre.length - mv.length - cloak.length,
+									theOrdersBefore: pre
+								});
 								if (casts.length || mv.length) {
 									input.door.writeTheOrdersOf(c.id, botFillOrders(input, c, [
 										...pre,
@@ -83619,7 +84079,8 @@ function runBotMovement(theInputs, hooksHanded) {
 				return;
 			}
 			if (itWaitsForWordOfAKing || theKingIsStronger) {
-				const theOwnLand = theKingIsStronger && !whetherTheProvinceIsItsOwnAsItsViewShows(input, P) ? botNearestOf(input, c, theProvincesItsViewLists$1(input).filter((X) => X.terrain !== "sea" && whetherTheProvinceIsItsOwnAsItsViewShows(input, X)), false) : null;
+				const isItOnItsOwnLand = (L.sig?.bought ?? []).includes(P.id) || whetherTheProvinceIsItsOwnAsItsViewShows(input, P);
+				const theOwnLand = theKingIsStronger && !isItOnItsOwnLand ? botNearestOf(input, c, theProvincesItsViewLists$1(input).filter((X) => X.terrain !== "sea" && whetherTheProvinceIsItsOwnAsItsViewShows(input, X)), false) : null;
 				input.door.writeTheOrdersOf(c.id, (theOwnLand && botDefenderOrders(input, c, pre, theOwnLand, L)) ?? botFillOrders(input, c, pre, []));
 				return;
 			}
@@ -83647,7 +84108,8 @@ function runBotMovement(theInputs, hooksHanded) {
 					if (as?.moves.length) {
 						const buff = theUnitsWithGapsOf$1(c).length >= thePreparations.theLeastUnitsAFlyingGeneralLeadsToPlanABuffCastBeforeAStrike && pre.length <= thePreparations.theMostOrdersAFlyingGeneralHasPlannedForABuffCastToBeAddedBeforeAStrike ? botCastPlan(input, c, P, {
 							max: thePreparations.theMostBuffCastsAHeroPlansBeforeAFight,
-							fighting: c
+							fighting: c,
+							theOrdersBefore: pre
 						}).find((o) => [theNameOfTheSpell("oratory"), theNameOfTheSpell("phantasmal-armies")].includes(o.target)) : null;
 						const pre2 = buff ? [...pre, buff] : pre;
 						input.door.writeTheOrdersOf(c.id, botFillOrders(input, c, pre2, as.moves));
@@ -83722,7 +84184,8 @@ function runBotMovement(theInputs, hooksHanded) {
 					}
 					const buff = botCastPlan(input, c, P, {
 						max: thePreparations.theMostBuffCastsAHeroPlansBeforeAFight,
-						fighting: c
+						fighting: c,
+						theOrdersBefore: pre
 					}).find((o) => [
 						theNameOfTheSpell("oratory"),
 						theNameOfTheSpell("elemental-summon"),
@@ -83909,8 +84372,61 @@ function runBotMovement(theInputs, hooksHanded) {
 		theNightAttackOnceTheMarchIsPlanned(input);
 		itsLoneHeroesGarrisonItsEmptyLand(input, L);
 		theNecromancersRaiseTheDead(input, L);
+		itsLoneHeroesBlightItsPoorLand(input, L);
+		theDeadAreBroughtToTheKing(input);
 		botRunSlayerSchool(input, roles);
 	});
+}
+// src/engine/bots/a-chained-march-names-its-provinces-and-orders-its-last-step-again-behind-a-fight.ts
+/** A step of a march: a Move, or the Night Attack an Evil king gives in its place (R-464). */
+var isAStep = (o) => isAMove(o) || o?.action === THE_ALIGNMENT_ORDERS["night-attack"].key;
+/** Each hero's march behind a step into land not his realm's: its later steps named by province, the last ordered again. */
+function theChainedMarchesNameTheirProvincesAndOrderTheLastStepAgain(input) {
+	const again = THE_WEIGHTS_OF_THE_SEAT_IN_PLAY.tuning.theTimesAMarchsLastStepIsOrderedAgainBehindAFightThatMayRunOn;
+	if (again <= 0) return;
+	const itsOwn = input.view().sight.owned;
+	for (const c of theHeroesItOrders(input)) {
+		const plan = thePlanOfAHero(input, c);
+		const theSteps = [];
+		let cur = botTheProvinceOnTheMap(input, c.location);
+		let isItPlain = true;
+		for (const [p, o] of plan.entries()) {
+			if (!o || !isAStep(o)) continue;
+			const next = o.target.startsWith("dir:") ? cur && botTheNeighbourOnTheMap(input, cur, BOT_HEX_DIRS.indexOf(o.target.slice(4))) : null;
+			if (!next) {
+				isItPlain = false;
+				break;
+			}
+			theSteps.push({
+				p,
+				to: next.id
+			});
+			cur = next;
+		}
+		const last = theSteps.at(-1);
+		if (!isItPlain || theSteps.length < 2 || !last) continue;
+		if (!theSteps.slice(0, -1).some((s) => !itsOwn.has(s.to))) continue;
+		const theLastOrder = plan[last.p];
+		if (!theLastOrder) continue;
+		for (const s of theSteps.slice(1)) {
+			const o = plan[s.p];
+			if (o && isAMove(o)) plan[s.p] = {
+				...o,
+				target: String(s.to)
+			};
+		}
+		let left = isAMove(theLastOrder) ? again : 0;
+		for (let p = last.p + 1; p < plan.length && left > 0; p++) {
+			if (!isToSpare(plan[p])) break;
+			plan[p] = {
+				...theLastOrder,
+				target: String(last.to),
+				desc: theLastOrder.desc + " (ordered again)"
+			};
+			left--;
+		}
+		writeThePlanOfAHero(input, c, plan);
+	}
 }
 // src/engine/bots/the-fight-plan-of-a-king-of-some-melee-who-stands-and-fights.ts
 function theKingsFightPlansAreWritten(theInputs, theTurnReads) {
@@ -85131,8 +85647,13 @@ function botRealmsPlanTheTurnConcessionsMovementMusterEconomyActionsSpringOrders
 	runBotActions(theInputs);
 	runBotPhaseOne(theInputs, "order");
 	theHeroesAloneAreGivenAJob(theInputs);
+	theHeroesWhoLeadCompaniesHuntTheLairsWhereTheyStand(theInputs);
 	theBlightsComeAfterTheCompaniesRaisedThere(theInputs);
+	anUndeadRealmsHeroesPractiseNecromancyFirst(theInputs);
 	runBotOrderHygiene(theInputs);
+	eachComputerRealmPlansFromItsInputInItsSeat(theInputs, (input) => {
+		theChainedMarchesNameTheirProvincesAndOrderTheLastStepAgain(input);
+	});
 	for (const [seat, input] of theInputs) {
 		const theRansoms = theRansomsAComputerRealmPaysAsItsViewShows(input);
 		if (theRansoms.length) turnContext.ransomsToPay.set(seat, theRansoms);
@@ -85201,7 +85722,7 @@ function botDiplomacyTreatsAndWarsByAlignmentTheGrudgeAndAReckoningClaim(turnCon
 				_bp._botGrudgeTruce = truce;
 				const _r = botOwnPower(input) / Math.max(1, botRivalPower(input, rival));
 				if (_r <= 1 / BOT_WAR.grudgeYield) truce[rival] = input.turn || 0;
-				else if (_r >= 1 / BOT_WAR.grudgeRecall) delete truce[rival];
+				else if (_r >= 1 / BOT_WAR.grudgeRecall) Reflect.deleteProperty(truce, rival);
 				if (truce[rival] != null) {
 					if (!areAllied(turnContext, idx, rival)) offerATreat(input, idx, rival);
 					return;
@@ -85244,10 +85765,6 @@ function theBotsRememberEachHumanRealmsWarOnThemOnceTheyHaveDeclared(turnContext
 /** The world's characters, where the code tests the list for a gap in it. */
 function theCharactersOf$1(G) {
 	return G.characters;
-}
-/** The realms, where the code tests the list for a gap in it. */
-function theRealmsOf$1(G) {
-	return G.players;
 }
 function aValueReadByItsFields$1(v) {
 	return v !== null && v !== void 0;
@@ -85623,17 +86140,6 @@ function mergeOneRealmsSubmittedOrdersDeclarationsMessagesAndEncounterPlans(turn
 		turnOrdersAsSent[charId] = phases;
 		noteTheOrdersSetAsideFor(charId);
 	});
-	theRealmsOf$1(G).forEach((p, pi) => {
-		if (!p?.conceded || aComputerRealm) return;
-		G.characters.filter((c) => c.alive && c.player === pi).forEach((c) => {
-			G.turnOrders[c.id] = THE_PHASES_OF_A_SEASON.map(() => ({
-				action: "defend",
-				target: "",
-				extra: "",
-				desc: "Hold (conceded)"
-			}));
-		});
-	});
 	const planPartsSetAside = [];
 	const notePlanPartsSetAsideFor = (heroId) => {
 		if (!planPartsSetAside.includes(heroId)) planPartsSetAside.push(heroId);
@@ -85713,11 +86219,13 @@ function mergeOneRealmsSubmittedOrdersDeclarationsMessagesAndEncounterPlans(turn
 // src/engine/battle/battles-against-province-defenders.ts
 function combatVsNPC(turnContext, c, prov, neutralGuardHero) {
 	const [{ run: theSetUpTheDuelAndTheSidesOfTheBattleAgainstTheDefenders }, { run: theAttackersPreBattlePhasesInTheBattleAgainstTheDefenders }, { run: theDefendersPreBattlePhasesInTheBattleAgainstTheDefenders }, { run: theGroundsNotesTheLinesTheFortuneAndTheResultOfTheBattleAgainstTheDefenders }, { run: theCasualtiesTheRoutAndTheEndOfTheBattleAgainstTheDefenders }] = THE_BATTLE_AGAINST_THE_DEFENDERS_STAGES_IN_THE_ORDER_THEY_RUN;
+	const theGenerals = theGeneralsOfABattleAsItBegins(turnContext, c, neutralGuardHero);
 	const theSetUp = theSetUpTheDuelAndTheSidesOfTheBattleAgainstTheDefenders(turnContext, c, prov, neutralGuardHero);
 	const theAttackersPhases = theAttackersPreBattlePhasesInTheBattleAgainstTheDefenders(turnContext, c, prov, theSetUp);
 	theDefendersPreBattlePhasesInTheBattleAgainstTheDefenders(turnContext, c, prov, theSetUp, theAttackersPhases);
 	const theBattle = theCasualtiesTheRoutAndTheEndOfTheBattleAgainstTheDefenders(turnContext, c, prov, neutralGuardHero, theSetUp, theAttackersPhases, theGroundsNotesTheLinesTheFortuneAndTheResultOfTheBattleAgainstTheDefenders(turnContext, c, prov, neutralGuardHero, theSetUp, theAttackersPhases));
 	liftABattlesSpellsFromItsCommanders([c, neutralGuardHero]);
+	noteTheBattleItsGeneralsFought(turnContext, theGenerals, theBattle.won);
 	return theBattle;
 }
 // src/engine/battle/hosts-gained-in-a-province.ts
@@ -87230,7 +87738,6 @@ function warWithoutWarningTitlesHeldSafeStartAndStaleOrderLinesGmRemovalsAndMess
 				if (b === a || decl[b] !== THE_DIPLOMACY_LADDER.aWarIsDeclaredAs) continue;
 				if (!(asItsGuardReadsIt(pa._encountered) ?? []).includes(b)) continue;
 				if (!mayADeclarationStandThoughARealmIsOut({
-					itIsOfWar: true,
 					itsSenderIsExtinguished: !!pa._eliminated,
 					itsSenderHasConceded: whetherTheRealmHasConceded(pa),
 					theRealmItNamesIsExtinguished: !!G.players[b]?._eliminated,
@@ -87638,6 +88145,7 @@ function createTurnContext(G, freshPlayers, expectedTurnToRun, whatTheSavesUpgra
 		},
 		battleCommanders: {},
 		fieldBattlePhase: {},
+		theLastBattleEachGeneralFought: {},
 		movePoints: {},
 		seaMovePoints: {},
 		seaMoveActive: {},
@@ -87669,6 +88177,7 @@ function createTurnContext(G, freshPlayers, expectedTurnToRun, whatTheSavesUpgra
 		thePhaseEachStrandedDefenderWasLastToldIn: /* @__PURE__ */ new Map(),
 		_warFrontAtStart: /* @__PURE__ */ new Map(),
 		_warFrontProvs: /* @__PURE__ */ new Set(),
+		theProvincesNewTerrorWasLaidOn: /* @__PURE__ */ new Set(),
 		lightLandMoves: {},
 		lightSeaMoves: {},
 		_maxHpPartsLastTold: /* @__PURE__ */ new Map(),
@@ -87940,6 +88449,13 @@ function spreadPlagues(turnContext, ph) {
 			}
 		});
 	});
+}
+// src/engine/rules-on-plain-values/a-march-ordered-only-if-the-battle-before-it-was-won.ts
+/** What a march's extra choice holds when its box is ticked. */
+var THE_MARK_OF_A_MARCH_ORDERED_ONLY_IF_WON = "only-if-won";
+/** Whether a march's extra choice says "only if I won the battle before it". */
+function isAMarchOrderedOnlyIfWon(extra) {
+	return extra === THE_MARK_OF_A_MARCH_ORDERED_ONLY_IF_WON;
 }
 // src/engine/heroes/pursuits-and-the-catch-roll.ts
 /** Whether a province's battle is unresolved, read again after the battle since the test that narrowed it (a battle
@@ -88749,12 +89265,12 @@ function getRecruitLimit(turnContext, armyType, prov, playerIndex) {
 }
 function canRecruit(turnContext, armyType, provId, prov, playerIndex) {
 	const { recruitedThisTurn } = turnContext;
-	return (recruitedThisTurn[`${provId}:${armyType}`] || 0) < getRecruitLimit(turnContext, armyType, prov, playerIndex);
+	return (recruitedThisTurn[`${String(provId)}:${armyType}`] ?? 0) < getRecruitLimit(turnContext, armyType, prov, playerIndex);
 }
 function recordRecruit(turnContext, armyType, provId, qty) {
 	const { recruitedThisTurn } = turnContext;
-	const key = `${provId}:${armyType}`;
-	recruitedThisTurn[key] = (recruitedThisTurn[key] || 0) + (qty != null ? qty : 1);
+	const key = `${String(provId)}:${armyType}`;
+	recruitedThisTurn[key] = (recruitedThisTurn[key] ?? 0) + (qty ?? 1);
 }
 // src/engine/orders/recruit-and-hire-orders-companies-mercenaries-and-heroes.ts
 var HUMANOID_RACES_SG = new Set(KC_HUMANOID_RACES);
@@ -90014,10 +90530,9 @@ function resolveMoveOrder(turnContext, c, ph, _fmSlip, target, prov, player, the
 		};
 		const totalF = (asItsGuardReadsIt(toProv.features) ?? []).length;
 		if (totalF > 0) {
-			const thresh = A_PROVINCES_FULL_MAP / totalF;
 			const _spotted = [];
 			toProv.features.forEach((f, idx) => {
-				if (!featDiscovered(f, c.player) && !(f._hidden && f._hiddenBy !== c.player) && toProv.explored >= thresh * (idx + 1)) {
+				if (!featDiscovered(f, c.player) && !(f._hidden && f._hiddenBy !== c.player) && toProv.explored >= theShareOfAProvinceExploredAtWhichAFeatureShows(idx, totalF)) {
 					discoverFeat(f, c.player);
 					_spotted.push(f);
 				}
@@ -90081,7 +90596,6 @@ function resolveMoveOrder(turnContext, c, ph, _fmSlip, target, prov, player, the
 		c._attackedFrom = prov.id;
 		if (!toProv._battleUnresolved || toProv._battleBegunBy == null) toProv._battleBegunBy = c.player;
 		const friendlyReinforcements = theFriendsWhoJoinAnAssaultOnDefenders(turnContext, c, prov, toProv, ph);
-		const theHost = theOneHostTheyFightAs(turnContext, c, friendlyReinforcements, toProv);
 		if (_fmSlip && kcRng() < .5) {
 			toProv._battleUnresolved = true;
 			emit(turnContext, {
@@ -90102,6 +90616,7 @@ function resolveMoveOrder(turnContext, c, ph, _fmSlip, target, prov, player, the
 			});
 			return;
 		}
+		const theHost = theOneHostTheyFightAs(turnContext, c, friendlyReinforcements, toProv);
 		const _savedNeutralDefs = toProv.neutralDefenders;
 		toProv.neutralDefenders = [...asItsGuardReadsIt(neutralGuard.armies) ?? []];
 		const battle = combatVsNPC(turnContext, theHost.inTheBattle, toProv, neutralGuard);
@@ -90422,18 +90937,6 @@ function resolveMoveOrder(turnContext, c, ph, _fmSlip, target, prov, player, the
 			const _dP = pickBattleCommander(turnContext, defChar, defReinforcements, _defPooled, toProv, false);
 			const _atkLead = theCommanderPicked(_aP.leader), _defLead = theCommanderPicked(_dP.leader);
 			const _atkParty = [c, ...pvpReinforcements];
-			if (_aP.changed) emit(turnContext, {
-				type: "combat",
-				fact: commandHandoverLine(_atkLead, c, toProv.name),
-				audience: {
-					actor: c.player,
-					realms: [c.player],
-					seen: "battle"
-				},
-				hero: THE_HERO_WHOSE_ORDER_IS_RESOLVING,
-				phase: THE_PHASE_THE_LINE_IS_WRITTEN_IN,
-				province: toProv.id
-			});
 			if (_dP.changed) _defFormupLines.push(commandHandoverLine(_defLead, defChar, toProv.name));
 			const combinedAtk = {
 				..._atkLead,
@@ -90466,6 +90969,18 @@ function resolveMoveOrder(turnContext, c, ph, _fmSlip, target, prov, player, the
 				});
 				return;
 			}
+			if (_aP.changed) emit(turnContext, {
+				type: "combat",
+				fact: commandHandoverLine(_atkLead, c, toProv.name),
+				audience: {
+					actor: c.player,
+					realms: [c.player],
+					seen: "battle"
+				},
+				hero: THE_HERO_WHOSE_ORDER_IS_RESOLVING,
+				phase: THE_PHASE_THE_LINE_IS_WRITTEN_IN,
+				province: toProv.id
+			});
 			turnContext._companiesSentOverland = [];
 			const battle = combatVsChar(turnContext, combinedAtk, combinedDef, toProv);
 			const theBattleAsItsGuardsReadIt = asItsGuardReadsIt(battle);
@@ -91336,10 +91851,8 @@ function resolveEncounter(turnContext, c, feature, prov, tactics, rng) {
 			mName: m.name
 		});
 		{
-			const theHeroAsGuarded = c;
-			const theStateAsGuarded = G;
-			const _realC = (theHeroAsGuarded.id != null ? (theStateAsGuarded.characters ?? []).find((r) => r?.id === c.id) : void 0) ?? c;
-			const _pool = transferableItems(_realC.items ?? []);
+			const theRunner = c;
+			const _pool = transferableItems(theRunner.items ?? []);
 			if (_pool.length) {
 				const _roll = d100(), _chance = Math.round(DUEL_FLEE_DROP * 100);
 				narrate(narrative, {
@@ -91351,9 +91864,8 @@ function resolveEncounter(turnContext, c, feature, prov, tactics, rng) {
 				if (_roll <= _chance) {
 					const _it = _pool[Math.floor(kcRng() * _pool.length)];
 					if (!_it) throw new TypeError("Cannot convert undefined or null to object");
-					_realC.items = (_realC.items ?? []).filter((x) => x !== _it);
-					normaliseEquipment(_realC);
-					if (c !== _realC && Array.isArray(c.items)) c.items = c.items.filter((x) => x !== _it && !(x?.name === _it.name && x.tier === _it.tier));
+					theRunner.items = (theRunner.items ?? []).filter((x) => x !== _it);
+					normaliseEquipment(theRunner);
 					delete _it.equipped;
 					ensureLairHoard(feature, G);
 					feature.hoardItems = (feature.hoardItems ?? []).concat([_it]);
@@ -91457,16 +91969,13 @@ function resolveExploreOrder(turnContext, c, prov) {
 	});
 	const totalFeatures = (asItsGuardReadsIt(prov.features) ?? []).length;
 	const newlyDiscovered = [];
-	if (totalFeatures > 0) {
-		const threshold = A_PROVINCES_FULL_MAP / totalFeatures;
-		prov.features.forEach((f, idx) => {
-			if (!featDiscovered(f, c.player) && !(f._hidden && f._hiddenBy !== c.player) && prov.explored >= threshold * (idx + 1)) {
-				discoverFeat(f, c.player);
-				c.merits = (c.merits || 0) + 1;
-				newlyDiscovered.push(f);
-			}
-		});
-	}
+	if (totalFeatures > 0) prov.features.forEach((f, idx) => {
+		if (!featDiscovered(f, c.player) && !(f._hidden && f._hiddenBy !== c.player) && prov.explored >= theShareOfAProvinceExploredAtWhichAFeatureShows(idx, totalFeatures)) {
+			discoverFeat(f, c.player);
+			c.merits = (c.merits || 0) + 1;
+			newlyDiscovered.push(f);
+		}
+	});
 	if (theExplorersItemsRevealALair(activeItems(c))) {
 		const _lensPool = (asItsGuardReadsIt(prov.features) ?? []).filter((f) => Boolean(f && !featDiscovered(f, c.player) && !(f._hidden && f._hiddenBy !== c.player)));
 		if (_lensPool.length) {
@@ -91836,26 +92345,24 @@ function resolveSearchLairOrder(turnContext, c, ph, target, prov, player) {
 	const plan = c.encounterPlan ?? { tactics: ["ME"] };
 	markProvinceCombat(prov, [c.player]);
 	const encounter = resolveEncounter(turnContext, c, f, prov, plan.tactics ?? ["ME"], rng);
-	try {
-		recordForTheStatistics(turnContext, {
-			kind: "a lair fought, for the statistics",
-			record: {
-				ph,
-				pi: c.player,
-				charId: c.id,
-				prov: prov.id,
-				feature: f.name || null,
-				guardian: (f.monster?.name ?? "") || null,
-				power: (f.monster?.power ?? "") || null,
-				won: encounter.won,
-				fled: encounter.fled,
-				dmg: encounter.damageToHero || 0,
-				hpAfter: encounter.heroHpAfter,
-				killed: encounter.heroKilled,
-				tactics: (plan.tactics ?? ["ME"]).slice(0, 12)
-			}
-		});
-	} catch (_te) {}
+	recordForTheStatistics(turnContext, () => ({
+		kind: "a lair fought, for the statistics",
+		record: {
+			ph,
+			pi: c.player,
+			charId: c.id,
+			prov: prov.id,
+			feature: f.name || null,
+			guardian: (f.monster?.name ?? "") || null,
+			power: (f.monster?.power ?? "") || null,
+			won: encounter.won,
+			fled: encounter.fled,
+			dmg: encounter.damageToHero || 0,
+			hpAfter: encounter.heroHpAfter,
+			killed: encounter.heroKilled,
+			tactics: (plan.tactics ?? ["ME"]).slice(0, 12)
+		}
+	}));
 	encounter.narrative.forEach((line) => {
 		emitNarrLine(turnContext, line, {
 			type: "explore",
@@ -93500,7 +94007,8 @@ function resolveSpreadDreadOrder(turnContext, c, prov, player) {
 				kind: "a hero spreads dread anew where Terror grips",
 				heroName: c.name,
 				provinceName: prov.name,
-				stacks: whatItDid.theStacksRenewed
+				stacks: whatItDid.theStacksRenewed,
+				theTerrorIsHisRealms: prov._terrorisedBy === c.player
 			},
 			audience: {
 				actor: c.player,
@@ -95259,11 +95767,10 @@ function resolvePracticeSkillOrder(turnContext, c, ph, target) {
 		phase: THE_PHASE_THE_LINE_IS_WRITTEN_IN
 	});
 	if (!_practiceMaxed) {
-		const turnOrders = G.turnOrders;
 		const coTrainers = (asItsGuardReadsIt(G.characters) ?? []).filter((other) => {
 			if (!other.alive || other.id === c.id || other.location !== c.location) return false;
 			if (other.player !== c.player) return false;
-			const otherOrder = turnOrders[other.id]?.[ph];
+			const otherOrder = G.turnOrders[other.id]?.[ph];
 			if (!otherOrder) return false;
 			const otherAction = (otherOrder.action || "").toLowerCase().replace(/[^a-z]/g, "");
 			if (!(otherAction === "practice" || otherAction === "practiceskill" || otherAction === "practiceability")) return false;
@@ -95276,7 +95783,8 @@ function resolvePracticeSkillOrder(turnContext, c, ph, target) {
 			name: DISC_BY_ID[d.theDiscovery ?? ""]?.name ?? d.theDiscovery ?? "",
 			share: dispFloor(d.theShare * 100)
 		}));
-		const _streak = c._practiceFailStreak?.turn === G.turn ? c._practiceFailStreak.n : 0;
+		const theFailuresBySkill = c._practiceFailStreak?.turn === G.turn ? c._practiceFailStreak.bySkill ?? {} : {};
+		const _streak = theFailuresBySkill[skill] ?? 0;
 		const _persevere = thePerseveranceOfAHeroWhoFailedPracticesThisTurn(_streak);
 		const _prHumanOfAHumanRealm = doesAGiftOfHisRealmsRaceQuickenAHerosLearning(hisRealm?.race, { theHerosRace: c.race });
 		const _prHuman = theShareAQuickLearnerPractisesAt(_prHumanOfAHumanRealm);
@@ -95320,7 +95828,10 @@ function resolvePracticeSkillOrder(turnContext, c, ph, target) {
 		if (_prRoll <= _prPct) {
 			c._practiceFailStreak = {
 				turn: G.turn,
-				n: 0
+				bySkill: {
+					...theFailuresBySkill,
+					[skill]: 0
+				}
 			};
 			const _prSkillsBefore = { ...theLevelsByAnyName(c.skills) };
 			theLevelsByAnyName(c.skills)[skill] = ((theLevelsByAnyName(c.skills)[skill] ?? 0) || 0) + 1;
@@ -95395,7 +95906,10 @@ function resolvePracticeSkillOrder(turnContext, c, ph, target) {
 		} else {
 			c._practiceFailStreak = {
 				turn: G.turn,
-				n: _streak + 1
+				bySkill: {
+					...theFailuresBySkill,
+					[skill]: _streak + 1
+				}
 			};
 			emit(turnContext, {
 				type: "system",
@@ -96023,7 +96537,8 @@ function resolveSendItemOrder(turnContext, c, ph, target, extra) {
 		G._itemDeliveries.push({
 			toId: recip.id,
 			items: given,
-			fromName: c.name
+			fromName: c.name,
+			...c.player == null ? {} : { fromPlayer: c.player }
 		});
 		const _rProv = G.world.provinces[recip.location];
 		emit(turnContext, {
@@ -101348,22 +101863,20 @@ function resolveCastSpellOrder(turnContext, c, o, ph, target, extra, prov, playe
 		}
 	}
 	const castRoll = d100();
-	try {
-		recordForTheStatistics(turnContext, {
-			kind: "a spell cast by the Cast Spell order, for the statistics",
-			record: {
-				ph,
-				pi: c.player,
-				charId: c.id,
-				spell: spellName,
-				school,
-				lvl: spellLevel,
-				chance: castChance,
-				ok: castRoll <= castChance,
-				item: !!_itemCast
-			}
-		});
-	} catch (_te) {}
+	recordForTheStatistics(turnContext, () => ({
+		kind: "a spell cast by the Cast Spell order, for the statistics",
+		record: {
+			ph,
+			pi: c.player,
+			charId: c.id,
+			spell: spellName,
+			school,
+			lvl: spellLevel,
+			chance: castChance,
+			ok: castRoll <= castChance,
+			item: !!_itemCast
+		}
+	}));
 	if (_itemCast) {
 		emit(turnContext, {
 			type: "system",
@@ -101539,7 +102052,7 @@ function aHeroACharmSeizesWillNotHuntThisQuarry(theRealmACharmSeizedHimFrom, the
 function resolveEncounterCharacterOrder(turnContext, c, ph, target, prov) {
 	const { G } = turnContext;
 	const targetId = parseInt(target);
-	const quarry = (G.characters || []).find((x) => x.alive && x.id === targetId && !isHiddenByInvisibilityFrom(turnContext, x, c.player) && !isAHeroHeldCaptive(x) && !(x.player !== c.player && hasAHeroGoneToGroundAfterFleeing(turnContext, x)));
+	const quarry = (asItsGuardReadsIt(G.characters) ?? []).find((x) => x.alive && x.id === targetId && !isHiddenByInvisibilityFrom(turnContext, x, c.player) && !isAHeroHeldCaptive(x) && !(x.player !== c.player && hasAHeroGoneToGroundAfterFleeing(turnContext, x)));
 	if (!quarry) {
 		emit(turnContext, {
 			type: "system",
@@ -101704,7 +102217,7 @@ function resolveDefendOrder(turnContext, c, o, ph, prov) {
 			kind: "a defender keeps the watch he set in an earlier season",
 			heroName: c.name,
 			provinceName: prov.name,
-			hasNoColumn: (c.armies || []).length === 0
+			hasNoColumn: (asItsGuardReadsIt(c.armies) ?? []).length === 0
 		},
 		audience: {
 			actor: c.player,
@@ -101714,7 +102227,7 @@ function resolveDefendOrder(turnContext, c, o, ph, prov) {
 		phase: THE_PHASE_THE_LINE_IS_WRITTEN_IN,
 		province: prov.id
 	});
-	else if ((c.armies || []).length === 0) emit(turnContext, {
+	else if ((asItsGuardReadsIt(c.armies) ?? []).length === 0) emit(turnContext, {
 		type: "move",
 		fact: {
 			kind: "a defender with no column lies in wait to ambush",
@@ -101765,7 +102278,7 @@ function resolveBlockadeOrder(turnContext, c, target) {
 		return;
 	}
 	const sp = G.world.provinces[parseInt(target)];
-	if (!sp || sp.terrain !== "sea") {
+	if (sp?.terrain !== "sea") {
 		emit(turnContext, {
 			type: "system",
 			fact: {
@@ -101800,7 +102313,7 @@ function resolveBlockadeOrder(turnContext, c, target) {
 		});
 		return;
 	}
-	if (!(c.armies || []).some((a) => SEA_TYPES.has(a.type))) {
+	if (!(asItsGuardReadsIt(c.armies) ?? []).some((a) => SEA_TYPES.has(a.type))) {
 		emit(turnContext, {
 			type: "system",
 			fact: {
@@ -101905,7 +102418,7 @@ function resolveChallengeOrder(turnContext, c, target, prov) {
 		});
 		return;
 	}
-	if ((foe.armies || []).length > 0) {
+	if ((asItsGuardReadsIt(foe.armies) ?? []).length > 0) {
 		emit(turnContext, {
 			type: "combat",
 			fact: {
@@ -101919,7 +102432,7 @@ function resolveChallengeOrder(turnContext, c, target, prov) {
 			},
 			hero: THE_HERO_WHOSE_ORDER_IS_RESOLVING,
 			phase: THE_PHASE_THE_LINE_IS_WRITTEN_IN,
-			heroes: [c.id, foe.id].filter((v) => v != null),
+			heroes: [c.id, foe.id],
 			province: prov.id
 		});
 		return;
@@ -102057,7 +102570,7 @@ function resolveRampageOrder(turnContext, c, target, prov) {
 		return;
 	}
 	const foe = G.characters.find((ch) => ch.alive && ch.id === parseInt(target) && ch.location === c.location && ch.player !== c.player);
-	if (!foe || (foe.armies || []).length === 0) {
+	if (!foe || (asItsGuardReadsIt(foe.armies) ?? []).length === 0) {
 		emit(turnContext, {
 			type: "combat",
 			fact: {
@@ -102137,7 +102650,7 @@ function resolveRainOfArrowsOrder(turnContext, c, target, prov) {
 		return;
 	}
 	const foe = G.characters.find((ch) => ch.alive && ch.id === parseInt(target) && ch.location === c.location && ch.player !== c.player);
-	if (!foe || (foe.armies || []).length === 0) {
+	if (!foe || (asItsGuardReadsIt(foe.armies) ?? []).length === 0) {
 		emit(turnContext, {
 			type: "combat",
 			fact: {
@@ -102433,7 +102946,7 @@ function resolveRaidTheCoastOrder(turnContext, c, prov) {
 		});
 		return;
 	}
-	if (!(c.armies || []).some((a) => SEA_TYPES.has(a.type))) {
+	if (!(asItsGuardReadsIt(c.armies) ?? []).some((a) => SEA_TYPES.has(a.type))) {
 		emit(turnContext, {
 			type: "system",
 			fact: {
@@ -103053,7 +103566,6 @@ function startPhaseHealingSnapshotsAndStalledBattles(turnContext, ph) {
 }
 function pinAndReactToPhaseIntents(turnContext, ph, intents) {
 	const { G } = turnContext;
-	const turnOrders = G.turnOrders;
 	intents.forEach((it) => {
 		if (it.cancelled) return;
 		if (!anOrderActsInTheMovesTier(it.action)) return;
@@ -103084,13 +103596,34 @@ function pinAndReactToPhaseIntents(turnContext, ph, intents) {
 			pinNotice: true
 		});
 	});
+	intents.forEach((it) => {
+		if (it.cancelled || !it.order || !isAMarchOrderedOnlyIfWon(it.order.extra)) return;
+		if (!hisOrderIsAMove(turnContext, it.c, it.order)) return;
+		if (turnContext.theLastBattleEachGeneralFought[it.id]?.won !== false) return;
+		it.cancelled = true;
+		it.cancelReason = "onlyIfWon";
+		emit(turnContext, {
+			type: "move",
+			fact: {
+				kind: "a march ordered only if the battle before it was won is called off",
+				heroName: it.c.name
+			},
+			audience: {
+				actor: it.player,
+				realms: [it.player]
+			},
+			province: it.fromId,
+			hero: it.id,
+			phase: ph
+		});
+	});
 	applyMoveInterlocks(turnContext, ph, intents);
 	intents.forEach((it) => {
 		if (!it.cancelled) return;
 		const pinnedsId = it.id;
-		turnOrders[pinnedsId] ??= aSeasonsPhasesWithNoOrderYet();
-		const _pinDesc = it.cancelReason === "battleLocked" ? "Locked in ongoing battle" : "Defend (held in place)";
-		turnOrders[pinnedsId][ph] = {
+		G.turnOrders[pinnedsId] ??= aSeasonsPhasesWithNoOrderYet();
+		const _pinDesc = it.cancelReason === "battleLocked" ? "Locked in ongoing battle" : it.cancelReason === "onlyIfWon" ? "Defend (march called off: the battle before it was lost)" : "Defend (held in place)";
+		G.turnOrders[pinnedsId][ph] = {
 			action: "defend",
 			target: "",
 			extra: "",
@@ -103122,8 +103655,8 @@ function pinAndReactToPhaseIntents(turnContext, ph, intents) {
 	intents.forEach((it) => {
 		if (!it.cancelled || it.cancelReason !== "reinforced") return;
 		const reinforcersId = it.id;
-		turnOrders[reinforcersId] ??= aSeasonsPhasesWithNoOrderYet();
-		turnOrders[reinforcersId][ph] = {
+		G.turnOrders[reinforcersId] ??= aSeasonsPhasesWithNoOrderYet();
+		G.turnOrders[reinforcersId][ph] = {
 			action: "defend",
 			target: "",
 			extra: "",
@@ -103137,7 +103670,6 @@ function pinAndReactToPhaseIntents(turnContext, ph, intents) {
 }
 function resolvePhaseOrdersInTwoTiersAroundTheDefendStep(turnContext, ph, intents) {
 	const { G } = turnContext;
-	const turnOrders = G.turnOrders;
 	const sorted = orderPhaseActors(turnContext, ph, intents);
 	turnContext._tier0Open = true;
 	turnContext._unitGainQueue = [];
@@ -103169,7 +103701,7 @@ function resolvePhaseOrdersInTwoTiersAroundTheDefendStep(turnContext, ph, intent
 	};
 	sorted.forEach((c) => {
 		if (turnContext._tier0Open) {
-			if (anOrderActsAfterTheOrdersThatStayPut(normaliseAction((turnOrders[c.id] ?? [])[ph])) || c._pursuit?.active) flushDefendStep();
+			if (anOrderActsAfterTheOrdersThatStayPut(normaliseAction((G.turnOrders[c.id] ?? [])[ph])) || c._pursuit?.active) flushDefendStep();
 		}
 		turnContext._combatSkillProv = null;
 		if (c.alive && c._pursuit?.active && c._pursuit.setPhase !== ph) {
@@ -103199,7 +103731,7 @@ function resolvePhaseOrdersInTwoTiersAroundTheDefendStep(turnContext, ph, intent
 			};
 			return;
 		}
-		const o = (turnOrders[c.id] ?? [])[ph];
+		const o = (G.turnOrders[c.id] ?? [])[ph];
 		if (o && asItsGuardReadsIt(c.alive) === false) {
 			if (c.killedThisTurn && !c._fallenOrderNoted) {
 				c._fallenOrderNoted = true;
@@ -103241,7 +103773,6 @@ function resolvePhaseOrdersInTwoTiersAroundTheDefendStep(turnContext, ph, intent
 }
 function endPhaseSkillRisesFallenCommandersAndProvinceMemory(turnContext, ph, _phaseStartLoc) {
 	const { G } = turnContext;
-	const turnOrders = G.turnOrders;
 	resolveAllPendingSkillGains(turnContext);
 	if (turnContext._deferredSkillLogs.length) {
 		writeDeferredSkillLines(turnContext, turnContext._deferredSkillLogs);
@@ -103249,7 +103780,7 @@ function endPhaseSkillRisesFallenCommandersAndProvinceMemory(turnContext, ph, _p
 	}
 	(asItsGuardReadsIt(G.characters) ?? []).forEach((c) => {
 		if (!c._defend?.active) return;
-		const nxt = (turnOrders[c.id] ?? [])[ph + 1];
+		const nxt = (G.turnOrders[c.id] ?? [])[ph + 1];
 		if (!nxt) return;
 		if (anOrderActsInTheMovesTier(normaliseAction(nxt))) c._defend.active = false;
 	});
@@ -103323,6 +103854,421 @@ function theCrusadesARealmPaysForAtEarlyWinter(turnContext, p, collected) {
 		return true;
 	});
 }
+// src/engine/heroes/a-charm-ends-and-the-hero-serves-his-own-lord-again.ts
+/** A seized hero is his own realm's again. His own realm; null when no charm holds him (nothing is done). */
+function aCharmEndsAndTheHeroServesHisOwnLordAgain(turnContext, hero) {
+	const back = hero._charmOriginalPlayer;
+	if (!hero._charmTempControl || back == null) return null;
+	if (hero.player !== back) {
+		hero.player = back;
+		setMovePool(turnContext, hero);
+	}
+	delete hero._charmTempControl;
+	delete hero._charmControlFrom;
+	delete hero._charmedByPlayer;
+	delete hero._charmedForPhase;
+	delete hero._charmOriginalPlayer;
+	return back;
+}
+// src/engine/turn/a-realm-that-conceded-leaves-the-world-its-king-heroes-units-and-land.ts
+/** The lines are the turn's start's: before its first phase, under no hero. */
+var AT_THE_TURNS_START = {
+	hero: null,
+	phase: 0,
+	system: true
+};
+/** Whether a realm that conceded has yet to leave the world. */
+function isARealmThatConcededYetToLeave(realm) {
+	return whetherTheRealmHasConceded(realm) && realm?.leftTheWorldOnTurn === void 0;
+}
+/** Every realm that has conceded and is still in the world leaves it (the file's header). */
+function everyRealmThatConcededLeavesTheWorld(turnContext) {
+	const { G } = turnContext;
+	const leaving = G.players.flatMap((p, realm) => isARealmThatConcededYetToLeave(p) ? [realm] : []);
+	if (leaving.length === 0) return;
+	const itsLand = new Map(leaving.map((realm) => [realm, G.world.provinces.filter((p) => p.owner === realm)]));
+	const whoPressesItThere = new Map([...itsLand].flatMap(([realm, land]) => land.map((p) => [p.id, theStrongestRivalAtWarThere(turnContext, realm, p, leaving)])));
+	for (const realm of leaving) theHeroesOfItsHeldCaptiveWander(turnContext, realm);
+	for (const realm of leaving) {
+		theCaptivesItHoldsGoHomeFree(turnContext, realm);
+		theHeroesItCharmedGoBack(turnContext, realm);
+	}
+	for (const realm of leaving) {
+		const left = {
+			theChieftains: [],
+			theWanderers: [],
+			provinceNames: [],
+			theBands: 0,
+			theDeadThatCrumbled: 0,
+			theBeasts: 0
+		};
+		const theUnled = itsKingIsGone(turnContext, realm, left);
+		const land = itsLand.get(realm) ?? [];
+		itsHeroesAndUnitsAreSettled(turnContext, realm, land, theUnled, left);
+		for (const p of land) itsProvinceIsNeutralAgain(turnContext, realm, p, whoPressesItThere.get(p.id) ?? null);
+		theBattlesItBeganElsewhereEnd(turnContext, realm);
+		itsDealingsEnd(turnContext, realm);
+		itsLeavingIsTold(turnContext, realm, left);
+	}
+	reconcileProvinceCharacters(turnContext);
+}
+/** The realm whose host stands in a province at war with its holder, the strongest first (ties to the lowest realm): it
+*  goes on fighting for the province. None, or only realms that leave with the holder: null. */
+function theStrongestRivalAtWarThere(turnContext, holder, prov, leaving) {
+	return turnContext.G.characters.filter((c) => (c.alive || c._leaderlessHost === true) && c.location === prov.id && c.player != null && !leaving.includes(c.player) && c.armies.length > 0 && areEnemies(turnContext, c.player, holder)).map((c) => ({
+		realm: c.player,
+		strength: armyTotalStr(turnContext, c, prov)
+	})).sort((a, b) => b.strength - a.strength || (a.realm ?? 0) - (b.realm ?? 0))[0]?.realm ?? null;
+}
+/** Its heroes another realm holds captive go free where they stand (ashore, at sea), wandering heroes: there is no realm
+*  left to pay for them. Their captor is told. */
+function theHeroesOfItsHeldCaptiveWander(turnContext, realm) {
+	const { G } = turnContext;
+	for (const hero of G.characters) {
+		if (!hero.alive || hero.isKing || hero.player !== realm || !hero.captive) continue;
+		const captor = hero.captive.realm;
+		aCaptiveIsReleasedWhereHeStands(turnContext, hero);
+		emit(turnContext, {
+			type: "system",
+			fact: {
+				kind: "a captive wanders free as his realm concedes",
+				heroName: hero.name,
+				realmName: G.players[realm]?.name ?? "",
+				provinceName: hero.locationName
+			},
+			audience: {
+				actor: null,
+				realms: [captor]
+			},
+			province: hero.location,
+			...AT_THE_TURNS_START
+		});
+	}
+}
+/** The captives it holds go home to their own realms, unransomed, whatever its alignment (R-580): to where a ransomed hero
+*  goes (R-408), or, when his realm holds no land, a wandering hero where he stands. Both realms are told. */
+function theCaptivesItHoldsGoHomeFree(turnContext, realm) {
+	const { G } = turnContext;
+	for (const hero of G.characters) {
+		const hisRealm = hero.player;
+		if (!hero.alive || hisRealm === null || hero.captive?.realm !== realm) continue;
+		const home = whereAFreedCaptiveGoes(turnContext, hisRealm);
+		if (home === null) aCaptiveIsReleasedWhereHeStands(turnContext, hero);
+		else aCaptiveGoesHome(turnContext, hero, home);
+		emit(turnContext, {
+			type: "system",
+			fact: {
+				kind: "a captive is freed as his captor's realm concedes",
+				heroName: hero.name,
+				realmName: G.players[realm]?.name ?? "",
+				provinceName: hero.locationName,
+				hisRealmHoldsLand: home !== null
+			},
+			audience: {
+				actor: null,
+				realms: [hisRealm, realm]
+			},
+			province: hero.location,
+			...AT_THE_TURNS_START
+		});
+	}
+}
+/** The heroes it holds by a Charm serve their own lords again at once, where they stand, and follow none of the orders it
+*  gave them; one whose own realm leaves the world too wanders. */
+function theHeroesItCharmedGoBack(turnContext, realm) {
+	const { G } = turnContext;
+	for (const hero of G.characters) {
+		if (!hero.alive || hero.player !== realm || hero._charmTempControl !== true) continue;
+		const hisOwn = aCharmEndsAndTheHeroServesHisOwnLordAgain(turnContext, hero);
+		if (hisOwn === null) continue;
+		G.turnOrders[String(hero.id)] = [
+			null,
+			null,
+			null,
+			null,
+			null
+		];
+		const itsRecord = G.players[hisOwn];
+		if (whetherTheRealmHasConceded(itsRecord)) {
+			if (itsRecord?.leftTheWorldOnTurn !== void 0) aCharmedHeroWhoseRealmLeftTheWorldWanders(turnContext, hero);
+			continue;
+		}
+		emit(turnContext, {
+			type: "system",
+			fact: {
+				kind: "a charmed hero serves his own lord again as his charmer concedes",
+				heroName: hero.name,
+				realmName: G.players[realm]?.name ?? ""
+			},
+			audience: {
+				actor: null,
+				realms: [hisOwn]
+			},
+			province: hero.location,
+			...AT_THE_TURNS_START
+		});
+	}
+}
+/** Its king is gone (and each king of its line who fell before him): no grave, no return, no items. What he led is
+*  handed back, unled, where he stood; so is the host a fallen commander of its left on the field. Its fallen heroes
+*  stay dead: Divine Grace returns none of them. An Undead realm's bound souls go free (R-346). */
+function itsKingIsGone(turnContext, realm, left) {
+	const { G } = turnContext;
+	const theUnled = [];
+	const itsRecord = G.players[realm];
+	for (const c of G.characters) {
+		if (c.player !== realm || c.alive && !c.isKing) continue;
+		theUnled.push(...theUnitsThatStay(c.armies, left).map((unit) => ({
+			unit,
+			location: c.location
+		})));
+		c.armies = [];
+		delete c._leaderlessHost;
+		if (!c.isKing) continue;
+		c.alive = false;
+		c.items = [];
+		delete c.captive;
+		delete c.vow;
+		delete c._divineReturn;
+		delete c._lichReturn;
+		delete c._isHeir;
+		delete c._pendingSkillAllocation;
+		G.turnOrders[String(c.id)] = [
+			null,
+			null,
+			null,
+			null,
+			null
+		];
+	}
+	if (itsRecord) delete itsRecord._resurrectableMonarchId;
+	G.heroGraveyard = (asItsGuardReadsIt(G.heroGraveyard) ?? []).filter((g) => !(g.player === realm && g._monarch === true));
+	for (const g of G.heroGraveyard) if (g.player === realm) g._divineLost = true;
+	const theFreed = G.heroGraveyard.filter((g) => g._soulBoundBy === realm);
+	for (const g of theFreed) {
+		delete g._soulBoundBy;
+		g._soulFreedOnTurn = G.turn;
+	}
+	if (theFreed.length > 0) emit(turnContext, {
+		type: "system",
+		fact: {
+			kind: "the souls an Undead realm held bound are freed as it concedes",
+			realmName: itsRecord?.name ?? "",
+			heroNames: theFreed.map((g) => g.name)
+		},
+		audience: {
+			actor: null,
+			realms: [realm, ...theFreed.map((g) => g.player)]
+		},
+		...AT_THE_TURNS_START
+	});
+	return theUnled;
+}
+/** The units of a host or a garrison that stay in the world as the realm leaves it: all but what was summoned for a turn
+*  and the beasts of a Wild Hunt, which go back to the wild. Each is whole: the marks of a defence it was folded into go. */
+function theUnitsThatStay(units, left) {
+	const beasts = (units ?? []).filter(isABeastOfTheWildHunt);
+	left.theBeasts += beasts.length;
+	const stay = (units ?? []).filter((a) => !beasts.includes(a) && a._temporary !== true && a._phantom !== true);
+	for (const a of stay) delete a._garrisonOf;
+	return stay;
+}
+/** Its heroes and its units, each where the file's header says. */
+function itsHeroesAndUnitsAreSettled(turnContext, realm, land, theUnled, left) {
+	const { G } = turnContext;
+	const isItsLand = (province) => land.some((p) => p.id === province);
+	const whereTheyStand = (province) => isItsLand(province) ? province : theNearestLandTo(turnContext, province);
+	const heroes = G.characters.filter((c) => c.alive && c.player === realm);
+	for (const hero of heroes) hero.armies = theUnitsThatStay(hero.armies, left);
+	const leaders = heroes.filter((h) => h.armies.length > 0);
+	for (const leader of leaders) aHeroStandsIn(turnContext, leader, whereTheyStand(leader.location));
+	const unled = theUnled.map(({ unit, location }) => ({
+		unit,
+		location: whereTheyStand(location)
+	}));
+	const chieftains = /* @__PURE__ */ new Set();
+	for (const p of land) {
+		const here = leaders.filter((h) => h.location === p.id);
+		const chieftain = theOneWithTheLargestArmy(turnContext, here, p);
+		const theOthersUnits = here.filter((h) => h !== chieftain).flatMap((h) => h.armies);
+		const theDefenders = [
+			...chieftain?.armies ?? [],
+			...theUnitsThatStay(p.garrisonArmies, left),
+			...theOthersUnits,
+			...unled.filter((u) => u.location === p.id).map((u) => u.unit)
+		];
+		for (const h of here) h.armies = [];
+		p.garrisonArmies = [];
+		p.neutralDefenders = [...theDefenders];
+		p.npcArmies = theDefenders.length;
+		delete p._leaderlessDefenders;
+		left.provinceNames.push(p.name);
+		if (chieftain) {
+			chieftains.add(chieftain);
+			chieftain.armies = theDefenders;
+			left.theChieftains.push({
+				heroName: chieftain.name,
+				provinceName: p.name
+			});
+		} else if (theDefenders.length > 0) p._leaderlessDefenders = true;
+	}
+	for (const hero of heroes) {
+		unitsBecomeBandsWhereTheyStand(turnContext, chieftains.has(hero) ? [] : hero.armies, hero.location, left);
+		if (chieftains.has(hero)) {
+			aHeroLeavesHisRealmsServiceAndWanders(turnContext, hero);
+			hero._isNeutralGuard = true;
+		} else {
+			hero.armies = [];
+			aHeroOfItsWanders(turnContext, hero, left);
+		}
+		Reflect.deleteProperty(G.turnOrders, String(hero.id));
+	}
+	for (const u of unled) if (!isItsLand(u.location)) unitsBecomeBandsWhereTheyStand(turnContext, [u.unit], u.location, left);
+}
+/** A hero of it leaves its service where he stands (ashore, at sea), a wandering hero. */
+function aHeroOfItsWanders(turnContext, hero, left) {
+	aHeroStandsIn(turnContext, hero, theNearestLandTo(turnContext, hero.location));
+	aHeroLeavesHisRealmsServiceAndWanders(turnContext, hero);
+	left.theWanderers.push({
+		heroName: hero.name,
+		provinceName: hero.locationName
+	});
+}
+/** Puts a hero in a province (the provinces' own lists are made again at the end). */
+function aHeroStandsIn(turnContext, hero, province) {
+	const there = turnContext.G.world.provinces[province];
+	if (!there) return;
+	hero.location = there.id;
+	hero.locationName = there.name;
+}
+/** The hero who leads the largest army of those in a province: the most units, then the strongest, then the first in the
+*  world's list. None: undefined. */
+function theOneWithTheLargestArmy(turnContext, leaders, prov) {
+	const strength = new Map(leaders.map((h) => [h, armyTotalStr(turnContext, h, prov)]));
+	return [...leaders].sort((a, b) => b.armies.length - a.armies.length || (strength.get(b) ?? 0) - (strength.get(a) ?? 0) || a.id - b.id)[0];
+}
+/** Units with no land of their realm's to hold become mercenary bands where they stand, as disbanded companies do; the
+*  risen dead can't, and crumble (R-215). */
+function unitsBecomeBandsWhereTheyStand(turnContext, units, location, left) {
+	const { G } = turnContext;
+	const there = G.world.provinces[location];
+	if (!there) return;
+	if (!asItsGuardReadsIt(G.mercenaries)) G.mercenaries = [];
+	const theShips = new Set(KC_UNIT_CLASS.sea);
+	for (const unit of units) {
+		if (unit._isSkeletal) {
+			left.theDeadThatCrumbled++;
+			continue;
+		}
+		left.theBands++;
+		G.mercenaries.push({
+			id: newMercId(turnContext),
+			type: unit.type,
+			quality: unit.quality,
+			race: unit.race || THE_RACE_A_COMPANY_OR_PROVINCE_OF_NO_RACE_READS_AS,
+			unitName: unit.unitName || unit.type,
+			location: there.id,
+			isSea: theShips.has(unit.type)
+		});
+	}
+}
+/** A province it held is neutral again, its defenders already set: its marks go with its owner, and a rival's host at war
+*  there goes on fighting for it. */
+function itsProvinceIsNeutralAgain(turnContext, realm, prov, theRival) {
+	const itsRecord = turnContext.G.players[realm];
+	if (itsRecord) keepOnlyTheConsecratedGroundARealmHolds(itsRecord, []);
+	setProvinceOwner(turnContext, prov, null, null);
+	if (prov._blessWardBy === realm) {
+		delete prov._blessWardTurn;
+		delete prov._blessWardBy;
+		delete prov._blessWardPct;
+	}
+	if (theRival === null) {
+		delete prov._battleUnresolved;
+		delete prov._battleBegunBy;
+	} else {
+		prov._battleUnresolved = true;
+		prov._battleBegunBy = theRival;
+	}
+}
+/** A battle it began in a province it didn't hold is over: nobody of it is left to fight on. */
+function theBattlesItBeganElsewhereEnd(turnContext, realm) {
+	for (const p of turnContext.G.world.provinces) {
+		if (p._battleBegunBy !== realm) continue;
+		delete p._battleUnresolved;
+		delete p._battleBegunBy;
+	}
+}
+/** Its dealings end: its gold, its treaties, its wars and the crusades on either side; and it is out of the game. */
+function itsDealingsEnd(turnContext, realm) {
+	const { G, ransomsToPay, reckoningCalls } = turnContext;
+	G.players.forEach((other, i) => {
+		if (i === realm) return;
+		if (other.crusades) other.crusades = other.crusades.filter((x) => x.against !== realm);
+		const thePair = relKeyOf(realm, i);
+		if (G.relations[thePair] === void 0) return;
+		G.relations[thePair] = THE_STATES_TWO_REALMS_STAND_IN.neutral;
+		theTurnThePairsAllianceBeganKeptInStep(G, thePair);
+		theRealmsThatDeclaredThePairsWarKeptInStep(G, thePair, [], false);
+	});
+	ransomsToPay.delete(realm);
+	reckoningCalls.delete(realm);
+	const itsRecord = G.players[realm];
+	if (!itsRecord) return;
+	itsRecord.provinces = [];
+	itsRecord.gold = 0;
+	delete itsRecord.crusades;
+	itsRecord.leftTheWorldOnTurn = G.turn;
+	if (itsRecord._eliminated !== true) {
+		itsRecord._eliminated = true;
+		itsRecord._eliminatedTurn = G.turn;
+	}
+}
+/** The world is told it is gone, and the realm itself what became of its own. */
+function itsLeavingIsTold(turnContext, realm, left) {
+	emit(turnContext, {
+		type: "system",
+		fact: {
+			kind: "a realm that conceded leaves the world",
+			realmName: turnContext.G.players[realm]?.name ?? "",
+			itHeldLand: left.provinceNames.length > 0
+		},
+		audience: {
+			actor: null,
+			realms: [],
+			seen: "world"
+		},
+		...AT_THE_TURNS_START
+	});
+	emit(turnContext, {
+		type: "system",
+		fact: {
+			kind: "a realm that conceded is told what became of its own",
+			...left
+		},
+		audience: {
+			actor: null,
+			realms: [realm]
+		},
+		...AT_THE_TURNS_START
+	});
+}
+/** A hero an enemy's Charm held as his own realm left the world: the charm over, he has no realm to go back to, so he
+*  wanders where he stands, and what he leads are bands there. */
+function aCharmedHeroWhoseRealmLeftTheWorldWanders(turnContext, hero) {
+	const left = {
+		theChieftains: [],
+		theWanderers: [],
+		provinceNames: [],
+		theBands: 0,
+		theDeadThatCrumbled: 0,
+		theBeasts: 0
+	};
+	const units = theUnitsThatStay(hero.armies, left);
+	hero.armies = [];
+	aHeroOfItsWanders(turnContext, hero, left);
+	unitsBecomeBandsWhereTheyStand(turnContext, units, hero.location, left);
+}
 // src/engine/turn/early-winter-charms-fade-taxes-wages-raiders-muster-and-garrison-drill.ts
 /** The perk each minor title's gold is noted by on the tax line, from the gold it gave. */
 var THE_PERK_EACH_MINOR_TITLES_GOLD_IS_NOTED_BY = {
@@ -103339,18 +104285,11 @@ function earlyWinterCharmsFadeTaxesWagesRaidersMusterAndGarrisonDrill(turnContex
 		return G.world.provinces ?? [];
 	};
 	(G.characters ?? []).forEach((hc) => {
-		if (hc?._charmTempControl && hc._charmOriginalPlayer != null) {
-			const back = hc._charmOriginalPlayer;
-			if (hc.player !== back) {
-				hc.player = back;
-				setMovePool(turnContext, hc);
-			}
-			delete hc._charmTempControl;
-			delete hc._charmControlFrom;
-			delete hc._charmedByPlayer;
-			delete hc._charmedForPhase;
-			delete hc._charmOriginalPlayer;
-			if (hc.alive) emit(turnContext, {
+		if (!hc) return;
+		const back = aCharmEndsAndTheHeroServesHisOwnLordAgain(turnContext, hc);
+		if (back !== null) {
+			if (hc.alive && turnContext.G.players[back]?.leftTheWorldOnTurn !== void 0) aCharmedHeroWhoseRealmLeftTheWorldWanders(turnContext, hc);
+			else if (hc.alive) emit(turnContext, {
 				type: "system",
 				fact: {
 					kind: "a hero's enchantment fades and he returns to his own lord",
@@ -104168,9 +105107,9 @@ function afterThePhasesStandOffsTheDeadGravesCouriersMassHealingCowardsAndLocati
 	if (Array.isArray(G._itemDeliveries) && G._itemDeliveries.length) {
 		G._itemDeliveries.forEach((d) => {
 			if (!d || !Array.isArray(d.items) || d.items.length === 0) return;
-			let dest = (asItsGuardReadsIt(G.characters) ?? []).find((ch) => ch?.id === d.toId && ch.alive);
+			const _orig = (asItsGuardReadsIt(G.characters) ?? []).find((ch) => ch?.id === d.toId);
+			let dest = _orig?.alive ? _orig : null;
 			if (!dest) {
-				const _orig = (asItsGuardReadsIt(G.characters) ?? []).find((ch) => ch?.id === d.toId);
 				const pi = _orig ? _orig.player : null;
 				dest = pi != null ? G.characters.find((ch) => ch?.alive && ch.player === pi && ch.isKing) : null;
 			}
@@ -104230,6 +105169,23 @@ function afterThePhasesStandOffsTheDeadGravesCouriersMassHealingCowardsAndLocati
 					phase: 99
 				});
 			}
+			if (d.fromPlayer != null && _orig && reached.player !== d.fromPlayer) emit(turnContext, {
+				type: "hire",
+				fact: {
+					kind: "a courier's parcel reaches a hero who no longer serves its sender",
+					heroName: _orig.name,
+					itemNames: d.items.map((it) => it.name),
+					senderName: (d.fromName ?? "") || null,
+					realmName: G.players[d.fromPlayer]?.name ?? null,
+					theKingWhoHasIt: reached.id === _orig.id ? null : reached.name
+				},
+				audience: {
+					actor: d.fromPlayer,
+					realms: [d.fromPlayer]
+				},
+				hero: null,
+				phase: 99
+			});
 		});
 		G._itemDeliveries = [];
 	}
@@ -104491,7 +105447,6 @@ function diplomacyResolutionOverturesPeaceAlliancesWarAndWarFrontWarnings(turnCo
 			if (d !== THE_TREAT_DECLARATION && d !== THE_DIPLOMACY_LADDER.aWarIsDeclaredAs) return null;
 			if (!realmHasMet(turnContext, from, to)) return null;
 			if (!mayADeclarationStandThoughARealmIsOut({
-				itIsOfWar: d === THE_DIPLOMACY_LADDER.aWarIsDeclaredAs,
 				itsSenderIsExtinguished: !!G.players[from]?._eliminated,
 				itsSenderHasConceded: whetherTheRealmHasConceded(G.players[from]),
 				theRealmItNamesIsExtinguished: !!G.players[to]?._eliminated,
@@ -104628,7 +105583,7 @@ function diplomacyResolutionOverturesPeaceAlliancesWarAndWarFrontWarnings(turnCo
 				});
 				continue;
 			}
-			if (next === THE_STATE_A_PAIR_WITH_NO_ENTRY_STANDS_IN) delete G.relations[key];
+			if (next === THE_STATE_A_PAIR_WITH_NO_ENTRY_STANDS_IN) Reflect.deleteProperty(G.relations, key);
 			else G.relations[key] = next;
 			theTurnThePairsAllianceBeganKeptInStep(G, key);
 			theRealmsThatDeclaredThePairsWarKeptInStep(G, key, theDeclarers, true);
@@ -104982,7 +105937,7 @@ function victoryTheReckoningEliminationConcessionAndTheAnnouncement(turnContext)
 			system: true
 		});
 	};
-	if (!G.gameOver && G.players.length > 1) {
+	if (!G.gameOver && G.players.length > 1 && !G.players.some(whetherTheRealmHasConceded)) {
 		const live = G.players.map((p, pi) => ({
 			pi,
 			alive: (asItsGuardReadsIt(p.provinces) ?? []).length > 0 || G.characters.some((c) => c.alive && c.player === pi)
@@ -105370,6 +106325,7 @@ function newTurnCounterKingSuccessionSummonsAndSpellsEndAndTheGrandDesigns(turnC
 			theMarksOfABattleStillOnACompanyAreCleared(a);
 		});
 	});
+	tellEachRealmOfTheNewTerrorOnItsLand(turnContext);
 	(G._pendingRises ?? []).forEach((queued) => {
 		const r = theRiseQueuedThere(queued);
 		const _ch = G.characters.find((c) => c.id === r.charId);
@@ -106381,6 +107337,7 @@ function resolveTurn(save, freshPlayers, expectedTurnToRun, seed, seatsOfTheBotR
 		movePoolsPerTurnTrackersEspionageResetsAndTheSaveSweepsBeforeTheBotsPlan(turnContext);
 		botRealmsPlanTheTurnConcessionsMovementMusterEconomyActionsSpringOrdersHygieneAndTheReckoning(turnContext);
 		everyComputerRealmsOrdersThroughThePlayerPortalsDoor(turnContext);
+		everyRealmThatConcededLeavesTheWorld(turnContext);
 		missingOrdersDefaultToDefendTheOrdersRecordAndTheWarFrontsAtTheStart(turnContext);
 		theRansomsArePaidAtTheTurnsStart(turnContext);
 		for (let ph = 0; ph < THE_ORDERS_A_HERO_GIVES_IN_A_SEASON; ph++) {
@@ -106687,7 +107644,9 @@ function theWordsOfTheRealmWorksOrdersLine(fact) {
 		case "Harvest the Field is no more": return `${fact.heroName}: Harvest the Field is no more: raise the dead with Skeletal Armies.`;
 		case "only an Evil realm spreads dread": return `${fact.heroName}: only the heroes of an ${THE_ALIGNMENT_ORDERS["spread-dread"].alignment} realm spread dread.`;
 		case "dread is spread only beyond the realm": return `${fact.heroName}: ${fact.provinceName} is your own realm's ground — dread is spread only in a province your realm doesn't hold.`;
-		case "a hero spreads dread anew where Terror grips": return `💀 Spread Dread — ${fact.heroName} spreads dread anew through ${fact.provinceName}: no stack is added, and the ${fact.stacks === 1 ? "1 stack of Terror there lasts" : `${String(fact.stacks)} stacks of Terror there last`} three turns from this turn.`;
+		case "a hero spreads dread anew where Terror grips":
+			if (!fact.theTerrorIsHisRealms) return `💀 Spread Dread — ${fact.heroName} spreads dread anew through ${fact.provinceName}: no stack is added, and the ${fact.stacks === 1 ? "1 stack" : `${String(fact.stacks)} stacks`} of another realm's Terror there ${fact.stacks === 1 ? "is" : "are"} renewed.`;
+			return `💀 Spread Dread — ${fact.heroName} spreads dread anew through ${fact.provinceName}: no stack is added, and the ${fact.stacks === 1 ? "1 stack of Terror there lasts" : `${String(fact.stacks)} stacks of Terror there last`} three turns from this turn.`;
 		case "a hero spreads dread": return `💀 Spread Dread — ${fact.heroName} spreads dread through ${fact.provinceName}: a stack of ${fact.realmName}'s Terror falls on it, and its defenders fight demoralised against ${fact.realmName} and its allies, for three turns or until the province changes hands.`;
 		case "a hero whose realm keeps no vows cannot swear one": return `${fact.heroName}: only the heroes of a ${THE_ALIGNMENT_ORDERS["swear-a-vow"].alignment} realm swear vows.`;
 		case "a Swear a Vow order names no vow": return `${fact.heroName}: ${THE_ALIGNMENT_ORDERS["swear-a-vow"].name} must name one of the five vows.`;
@@ -106783,7 +107742,7 @@ function theWordsOfTheRealmWorksOrdersLine(fact) {
 function fmtRoll(chance, roll) {
 	const c = Math.max(0, Math.min(100, dispFloor(chance)));
 	const r = dispFloor(roll);
-	return `${c}% [roll ${r} ${r <= c ? "✓" : "✗"}]`;
+	return `${String(c)}% [roll ${String(r)} ${r <= c ? "✓" : "✗"}]`;
 }
 function describeArmy(armies) {
 	if (!armies || armies.length === 0) return "no armies";
@@ -106795,10 +107754,10 @@ function describeArmy(armies) {
 		else if (hasName) named.push(`${a.unitName} (${a.type}, ${a.quality})`);
 		else {
 			const key = `${a.quality} ${a.type}`;
-			unnamed[key] = (unnamed[key] || 0) + 1;
+			unnamed[key] = (unnamed[key] ?? 0) + 1;
 		}
 	});
-	const unnamedStrs = Object.entries(unnamed).map(([k, n]) => n > 1 ? `${n}× ${k}` : k);
+	const unnamedStrs = Object.entries(unnamed).map(([k, n]) => n > 1 ? `${String(n)}× ${k}` : k);
 	return [...named, ...unnamedStrs].join(", ") || "no armies";
 }
 /** The words of a skill shown, " (Spy 3)", or none. */
@@ -107757,7 +108716,7 @@ function theWordsOfABattlesLine(fact) {
 			return `🕊 The Victor's Choice — ${fact.victorName} would show Mercy to ${theNameWithItsArticle(c.unitName || c.unitType)} (${c.unitType}), but ${c.whatBecomesOfIt === "he has no room to lead it" ? "he has no room to lead them" : `his realm cannot pay the ${String(c.gold)}g`}; they go their way.`;
 		}
 		case "the iron throne of skulls raises the enemy's fallen as skeletons": return `\u{1F480} Iron Throne of Skulls — ${String(fact.raisedCount)} of the enemy's fallen claw their way up to serve as your skeletons.`;
-		case "terror radiates from a province after an evil victory": return `💀 ${fact.realmName}'s Terror ${fact.onTheFieldItself ? `radiates from ${fact.provName}` : `spreads from the field of ${fact.provName}`}${fact.surroundingLands.length ? ` into the surrounding lands (${fact.surroundingLands.join(", ")})` : ""} — the armies defending there fight demoralised against ${fact.realmName} and its allies (−${String(fact.terrorPctPerStack)}% per terror, stacking), each stack for three turns, or until its province changes hands.`;
+		case "terror radiates from a province after an evil victory": return `💀 ${fact.realmName}'s Terror ${fact.onTheFieldItself ? `radiates from ${fact.provName}` : `spreads from the field of ${fact.provName}`}${fact.surroundingLands.length ? ` into the surrounding lands (${fact.surroundingLands.join(", ")})` : ""} — the armies defending there fight demoralised against ${fact.realmName} and its allies (−${String(fact.terrorPctPerStack)}% per terror, stacking).`;
 		case "terror lingers in a province and its defenders fight demoralised": return `💀 ${fact.realmName}'s Terror lingers in ${fact.provName} — defenders fight at −${String(fact.terrorPct)}% strength (${String(fact.terrorStacks)} terror stack${fact.terrorStacks !== 1 ? "s" : ""} from earlier Evil victories nearby).`;
 		case "a hero not at war with the province's realm gains a host inside it": return `👁 ${fact.cName}${theRealmsTag(fact.realmTag)} now leads ${String(fact.unitCount)} unit${fact.unitCount !== 1 ? "s" : ""} inside your province of ${fact.provName}, but makes no move against it — ${fact.theRealmsAreAllied ? "your realms are allied" : "your realms are not at war"}. ${fact.provName2} remains yours.`;
 		case "a hero's new host is still forming up in a province": return `${fact.cName}'s new host is still forming up in ${fact.provName} — whether the province can be taken will be settled before the season's marches begin.`;
@@ -108139,7 +109098,7 @@ function theWordsOfAHerosDeathsLine(fact) {
 		case "a Divine hero slain on blighted land is beyond Divine Grace": return `🥀 ${fact.heroName} fell on blighted land: Divine Grace cannot reach him there, and he will not return by it.`;
 		case "the souls a fallen Undead king held bound are freed": return `🕊️ With ${fact.kingName} fallen, the souls his realm held bound go free: ${fact.heroNames.join(", ")}. Divine Grace may return them as if just fallen: at the start of the next turn.`;
 		case "a fallen Undead king waits to rise at a barrow": return `💀 ${fact.heroName}, king of an Undead realm, has fallen — but no heir is crowned while he waits. If the realm holds a barrow at the start of the next turn, he rises there, at the one nearest where he fell, at half health, without armies or items; if it holds none, an heir takes the crown.`;
-		case "an Evil realm's Terror falls where its hero slays a hero": return `💀 ${fact.realmName}'s Terror falls on ${fact.provinceName}, where ${fact.slayerName} slew ${fact.heroName} — the armies defending there fight demoralised against ${fact.realmName} and its allies, for three turns or until the province changes hands.`;
+		case "an Evil realm's Terror falls where its hero slays a hero": return `💀 ${fact.realmName}'s Terror falls on ${fact.provinceName}, where ${fact.slayerName} slew ${fact.heroName} — the armies defending there fight demoralised against ${fact.realmName} and its allies.`;
 		default: throw new Error(`a hero's death lines have no words for ${JSON.stringify(fact)}`);
 	}
 }
@@ -108720,7 +109679,7 @@ function theReasonForThePracticesChance(fact) {
 		bonusReason = ` — practising alongside ${reason.peerNames.join(" & ")} (base ${String(reason.baseChance)}% at level ${String(reason.level)}, +50% group bonus)`;
 		if (reason.discoveries.length) bonusReason += " incl. " + theDiscoveriesThatAdd(reason.discoveries);
 	} else bonusReason = ` (base ${String(reason.baseChance)}% at level ${String(reason.level)})` + (reason.discoveries.length ? " " + theDiscoveriesThatAdd(reason.discoveries) : "");
-	if (fact.earlierFailures > 0 && fact.belowCertain) bonusReason += ` ×${fact.perseverance.toFixed(2)} for ${String(fact.earlierFailures)} earlier failed practice${fact.earlierFailures !== 1 ? "s" : ""} this turn`;
+	if (fact.earlierFailures > 0 && fact.belowCertain) bonusReason += ` ×${fact.perseverance.toFixed(2)} for ${String(fact.earlierFailures)} earlier failed ${theSkillsName$1(fact.skill)} practice${fact.earlierFailures !== 1 ? "s" : ""} this turn`;
 	if (fact.quickLearner && fact.belowCertain) bonusReason += " ×1.5 (Human: Quick Learners)";
 	if (fact.theGuilds !== 1 && fact.belowCertain) bonusReason += ` ×${String(fact.theGuilds)} (Guilds)`;
 	return bonusReason;
@@ -109791,7 +110750,7 @@ function theHeroesNamedAndTheRestCounted(heroNames, theRest) {
 function theWordsOfALineTheOrderMergeHeld(line) {
 	const realmName = line.realmName ?? "a player";
 	switch (line.kind) {
-		case "a realm concedes the game": return `\u{1F3F3} ${line.realmName} has CONCEDED the game. Its heroes lay down their ambitions and will only defend what they hold from now on.`;
+		case "a realm concedes the game": return `\u{1F3F3} ${line.realmName} has CONCEDED the game.`;
 		case "orders stamped for another turn are ignored": return `⚠ Ignoring stale orders from ${realmName} — submitted for Turn ${String(line.stampedFor)}, not Turn ${String(line.turn)}.`;
 		case "skills sent for a realm's heir beyond his points are set aside": return `⚠ Set aside from ${realmName}'s orders: skills for its heir ${line.heirName} that are not his crowned skills plus at most ${String(line.points)} points (no more than 2 in one skill); he keeps his crowned skills.`;
 		case "orders sent for heroes not in the realm's service are set aside": return `⚠ Set aside from ${realmName}'s orders: what it sent for heroes not in its service (${theHeroesNamedAndTheRestCounted(line.heroNames, line.theRest)}).`;
@@ -109819,7 +110778,7 @@ function theWordsOfALineBeforeTheFirstPhase(fact) {
 		case "an Evil or Undead realm declares war without warning": return `⚔ ${theRealmsNameOrItsNumber(fact.declarer)} declares war on ${theRealmsNameOrItsNumber(fact.foe)} and marches without warning — ${fact.undead ? "the dead keep no truce" : "the wicked keep no faith"}. War stands between the two realms from this very season.`;
 		case "a realm's diplomacy is set aside before the Safe Start ends": return `🕊 Safe Start: no Treat or declaration of war may be made before the orders for Turn ${String(fact.safeStartTurn)}. Your diplomacy this turn was set aside — relations are unchanged.`;
 		case "a line the order merge held until the turn's log was ready": return theWordsOfALineTheOrderMergeHeld(fact.line);
-		case "a realm the GM removed withdraws and concedes": return `\u{1F3F3} ${fact.realmName} has withdrawn from the game and CONCEDES. Its heroes lay down their ambitions and will only defend what they hold from now on.`;
+		case "a realm the GM removed withdraws and concedes": return `\u{1F3F3} ${fact.realmName} has withdrawn from the game and CONCEDES.`;
 		case "a dispatch reaches a realm": return `📨 Dispatch from ${theRealmsNameOrItsPlayer(fact.sender)}: “${fact.message}”`;
 		case "a realm keeps a copy of the dispatch it sent": return `📨 You sent to ${fact.recipients.map(theRealmsNameOrItsPlayer).join(", ")}: “${fact.message}”`;
 		case "the chronicles record the lairs under fitting names": return `\u{1F5FA} The chronicles are corrected: ${String(fact.lairs)} lair${fact.lairs !== 1 ? "s are" : " is"} now recorded under a name befitting what dwells there.`;
@@ -109837,6 +110796,10 @@ function anElementalsName(unit) {
 function aBeastsName(unit) {
 	return `${unit.unitName ?? unit.unitType} (${unit.unitType})`;
 }
+/** One province new Terror was laid on: "Fernwick: 2 stacks of Grimholt’s." */
+function theNewTerrorThere(p) {
+	return `${p.provinceName}: ${String(p.stacks)} stack${p.stacks !== 1 ? "s" : ""} of ${p.itsRealmsName === null ? "a realm you have not met" : `${p.itsRealmsName}'s`}.`;
+}
 /** The words of one fact of the new turn's lines. */
 function theWordsOfANewTurnsLine(fact) {
 	switch (fact.kind) {
@@ -109850,6 +110813,7 @@ function theWordsOfANewTurnsLine(fact) {
 			return `✨ As the season turns, ${fact.elementals.map(anElementalsName).join(", ")} ${one ? "is" : "are"} released from ${one ? "its" : "their"} bonds and ${one ? "returns" : "return"} to the Elemental Realm, leaving ${fact.heroName}'s host.`;
 		}
 		case "the Wild Hunt's beasts slip the binding": return `\u{1F43E} The Wild Hunt is done — ${fact.beasts.map(aBeastsName).join(", ")} slip the binding and melt back into the wilds, leaving ${fact.heroName}'s host.`;
+		case "a realm is told of the new Terror on its land": return `💀 New Terror on your land. ${fact.provinces.map(theNewTerrorThere).join(" ")} Armies defending there fight weaker against the realm whose Terror it is and its allies.`;
 		case "the Grand Library has no discovery left to unlock": return `📚 Grand Library: your scholars have already unlocked every known discovery.`;
 		case "the Grand Library's scholars uncover a discovery": return `📚 Grand Library: this turn your scholars uncover — **${fact.discoveryName}** (${fact.category}). ${fact.description}`;
 		case "the War Academy drills a company up a grade": return `War Academy: ${fact.unitName ? fact.unitName + " (" + fact.unitType + ")" : "a " + fact.unitType} in ${fact.provinceName} trains to ${fact.quality}!`;
@@ -109882,6 +110846,7 @@ function theWordsOfAPhasesLine(fact) {
 		case "Herbal Lore dresses a hero's wounds from the previous season": return `🌿 Herbal Lore: ${fact.heroName}'s wounds from the previous season are dressed with healing herbs — ${String(fact.share)}% of the ${String(fact.damage)} damage taken is mended. +${String(fact.healed)} HP (${String(fact.hp)}/${String(fact.maxHp)}).`;
 		case "a march is cancelled while the hero is locked in an unresolved battle": return `${fact.heroName} is still locked in the unresolved battle for ${fact.provinceName} and cannot march away — the fight must be seen through before they can move on.`;
 		case "a march is cancelled because the hero has fought a battle this phase": return `${fact.heroName} has already fought a battle this phase and cannot march on to start another — one battle per phase.`;
+		case "a march ordered only if the battle before it was won is called off": return `${fact.heroName} lost the last battle fought this turn — the march ordered only after a victory is called off, and ${fact.heroName} holds the ground instead.`;
 		case "a fallen hero's remaining orders go unanswered": return `${fact.heroName} has fallen — their remaining orders for this turn go unanswered.`;
 		case "a march is pinned head-on by an enemy column marching into the hero's province": return `${fact.heroName} breaks camp for ${fact.destinationName}, but ${fact.foeName}'s banners are already cresting the hills toward ${fact.provinceName ?? "the province"} — there is no time to march past one another. ${fact.heroName} turns their column about and stands to defend.`;
 		case "a march is pinned by an enemy force entering the hero's province first": return `${fact.heroName} is under orders to march on ${fact.destinationName}, but an enemy force enters ${fact.provinceName ?? "the province"} before the column can clear the gates. ${fact.heroName} stays to defend.`;
@@ -109969,6 +110934,7 @@ function theWordsOfALineAfterThePhases(fact) {
 		case "a consecration is broken as its province passes from the realm": return `✨ The consecration of ${fact.provinceName} is broken — it has passed from ${fact.realmName}'s hands, and the hallowed light departs. The crown may sanctify new ground in its place.`;
 		case "a courier's parcel finds no one left to receive it": return `📦 A courier bearing ${fact.itemNames.join(", ")}${fact.senderName !== null ? ` from ${fact.senderName}` : ""} finds no one left to receive it — the parcel is lost.`;
 		case "a courier's parcel reaches its hero as the season closes": return `📦 A courier reaches ${fact.heroName} with ${fact.itemNames.join(", ")}${fact.senderName !== null ? ` from ${fact.senderName}` : ""} — delivered as the season closes, ready to use next turn.`;
+		case "a courier's parcel reaches a hero who no longer serves its sender": return `📦 The courier sent${fact.senderName !== null ? ` by ${fact.senderName}` : ""} with ${fact.itemNames.join(", ")} finds that ${fact.heroName} no longer serves ${fact.realmName ?? "the realm"}${fact.theKingWhoHasIt !== null ? `, and has fallen — the parcel goes to ${fact.theKingWhoHasIt}, the king he served` : ` — ${fact.heroName} keeps the parcel`}.`;
 		case "a hero a courier's parcel reaches notes how he carries it": return theWordsOfTheItemsAHeroGained(fact.theItemsHeGained);
 		case "Elven companies that slipped a battle scatter with no land to return to": return `🍃 ${String(fact.unitCount)} Elven unit${fact.unitCount !== 1 ? "s" : ""} broke free of battle and made for home — but ${fact.realmName ?? "the realm"} holds no land left to return to, and they scatter into the wild, lost.`;
 		case "Elven companies that slipped a battle find their way home": return `🍃 ${fact.unitNames.join(", ")} (${String(fact.unitNames.length)} unit${fact.unitNames.length !== 1 ? "s" : ""}) slipped away from battle and have found their way home to ${fact.provinceName}, rejoining the garrison there.`;
@@ -110105,7 +111071,33 @@ function theWordsOfARalliedGarrisonOrWraithsTouchLine(fact) {
 // src/views/prose/the-words-of-a-bots-concession-line.ts
 /** The words of a bot's concession line (its one kind). */
 function theWordsOfABotsConcessionLine(fact) {
-	return `\u{1F3F3} ${fact.realmName} holds no province in all the world — the realm CONCEDES the game. Its heroes lay down their ambitions and will only defend what they have from here on.`;
+	return `\u{1F3F3} ${fact.realmName} holds no province in all the world — the realm CONCEDES the game.`;
+}
+// src/views/prose/the-words-of-a-conceded-realms-leaving-lines.ts
+/** Each hero with the province he is left in: "Sir Aldric (Fernwick), Dame Orla (Saltmere)". */
+var eachWithHisProvince = (heroes) => heroes.map((h) => `${h.heroName} (${h.provinceName})`).join(", ");
+/** The words of a line of a conceded realm's leaving. */
+function theWordsOfAConcededRealmsLeavingLine(fact) {
+	switch (fact.kind) {
+		case "a realm that conceded leaves the world": return `\u{1F3F3} ${fact.realmName} has left the world. Its king is gone, and its alliances and wars are over. ${fact.itHeldLand ? "Its provinces are neutral again, held by any units it left there. " : ""}Its heroes serve it no longer.`;
+		case "a realm that conceded is told what became of its own": {
+			const { theChieftains, theWanderers, provinceNames, theBands, theDeadThatCrumbled, theBeasts } = fact;
+			return [
+				"🏳 Your realm has left the world, and your king with it.",
+				provinceNames.length > 0 ? `Neutral again, each held by any units you left there: ${provinceNames.join(", ")}.` : "",
+				theChieftains.length > 0 ? `Now local chieftains, guarding their provinces: ${eachWithHisProvince(theChieftains)}.` : "",
+				theWanderers.length > 0 ? `Now wandering heroes: ${eachWithHisProvince(theWanderers)}.` : "",
+				theBands > 0 ? `Your units outside your land are mercenaries now: ${String(theBands)}.` : "",
+				theDeadThatCrumbled > 0 ? `Your skeletal units outside your land crumbled to dust: ${String(theDeadThatCrumbled)}.` : "",
+				theBeasts > 0 ? `The beasts your Wild Hunts bound went back to the wild: ${String(theBeasts)}.` : ""
+			].filter((sentence) => sentence !== "").join(" ");
+		}
+		case "a captive wanders free as his realm concedes": return `\u{1F3F3} ${fact.realmName} has left the world, so nobody will pay a ransom for your captive ${fact.heroName}. He goes free in ${fact.provinceName}, a wandering hero.`;
+		case "a captive is freed as his captor's realm concedes": return `\u{1F3F3} ${fact.realmName} has left the world, and its captive ${fact.heroName} ${fact.hisRealmHoldsLand ? `goes home to ${fact.provinceName} with no ransom` : `goes free in ${fact.provinceName}, a wandering hero: his own realm holds no land to go home to`}.`;
+		case "a charmed hero serves his own lord again as his charmer concedes": return `\u{1F3F3} ${fact.realmName} has left the world, and its Charm on ${fact.heroName} is broken. He serves you again.`;
+		case "the souls an Undead realm held bound are freed as it concedes": return `\u{1F54A}\uFE0F ${fact.realmName} has left the world, and the souls it held bound go free: ${fact.heroNames.join(", ")}. Divine Grace may return them as if just fallen: at the start of the next turn.`;
+		default: throw new Error(`a conceded realm's leaving has no words for ${JSON.stringify(fact)}`);
+	}
 }
 // src/views/prose/the-words-of-the-spy-stealth-line.ts
 /** The words of the Spy stealth's line (its one kind). */
@@ -110400,6 +111392,7 @@ var THE_WORDS_OF_EACH_KIND = new Map([
 	...theRouteToAnArea(THE_AUDIENCE_OF_EACH_KIND_OF_A_PLAGUE_OR_BLESS_WARD_LINE, theWordsOfAPlagueOrBlessWardLine),
 	...theRouteToAnArea(THE_AUDIENCE_OF_EACH_KIND_OF_A_RALLIED_GARRISON_OR_WRAITHS_TOUCH_LINE, theWordsOfARalliedGarrisonOrWraithsTouchLine),
 	...theRouteToAnArea(THE_AUDIENCE_OF_EACH_KIND_OF_A_BOTS_CONCESSION_LINE, theWordsOfABotsConcessionLine),
+	...theRouteToAnArea(THE_AUDIENCE_OF_EACH_KIND_OF_A_CONCEDED_REALMS_LEAVING_LINE, theWordsOfAConcededRealmsLeavingLine),
 	...theRouteToAnArea(THE_AUDIENCE_OF_EACH_KIND_OF_THE_SPY_STEALTH_LINE, theWordsOfTheSpyStealthLine)
 ]);
 /** The words of a fact, of any area: its kind's area writes them. */
@@ -110610,7 +111603,8 @@ function whoIsWhoInTheWorld(G) {
 	};
 }
 // src/views/the-statistics-of-the-turn.ts
-/** The turn's statistics, built from its telemetry: the snapshots as taken, and each fact's record in its list. */
+/** The turn's statistics, built from its telemetry: the snapshots as taken, and each fact's record in its list. A record
+*  that can't be read is lost alone, and logged: the reports, built with these, never wait on it. */
 function theStatisticsOfTheTurn(telemetry) {
 	const statistics = {
 		pre: telemetry.pre,
@@ -110621,21 +111615,25 @@ function theStatisticsOfTheTurn(telemetry) {
 		deaths: [],
 		spells: []
 	};
-	for (const fact of telemetry.factsInTheTurnsOrder) switch (fact.kind) {
-		case "a battle fought, for the statistics":
-			statistics.battles.push(fact.record);
-			break;
-		case "a lair fought, for the statistics":
-			statistics.encounters.push(fact.record);
-			break;
-		case "a province changing hands, for the statistics":
-			statistics.captures.push(fact.record);
-			break;
-		case "a hero's death, for the statistics":
-			statistics.deaths.push(fact.record);
-			break;
-		case "a spell worked in a battle or a duel, for the statistics":
-		case "a spell cast by the Cast Spell order, for the statistics": statistics.spells.push(fact.record);
+	for (const fact of telemetry.factsInTheTurnsOrder) try {
+		switch (fact.kind) {
+			case "a battle fought, for the statistics":
+				statistics.battles.push(fact.record);
+				break;
+			case "a lair fought, for the statistics":
+				statistics.encounters.push(fact.record);
+				break;
+			case "a province changing hands, for the statistics":
+				statistics.captures.push(fact.record);
+				break;
+			case "a hero's death, for the statistics":
+				statistics.deaths.push(fact.record);
+				break;
+			case "a spell worked in a battle or a duel, for the statistics":
+			case "a spell cast by the Cast Spell order, for the statistics": statistics.spells.push(fact.record);
+		}
+	} catch (e) {
+		console.warn("statistics: a record was lost:", e);
 	}
 	return statistics;
 }
@@ -110778,7 +111776,6 @@ function playerEvents(turnLog, G, pi, sight, theKindOfEachLine, theAudienceOfEac
 	const { presenceByPhase, battleCommanders, clairWatch } = sight;
 	const theLinesItReads = theLinesOfTheTurnTheRealmReads(turnLog, G, pi, sight, theAudienceOfEachLine);
 	const playerOwnedProvs = new Set(G.players[pi]?.provinces ?? []);
-	new Set((asItsGuardReadsIt(G.characters) ?? []).filter((c) => c.player === pi && c.alive).map((c) => c.location));
 	const playerVisitedProvs = /* @__PURE__ */ new Set([...playerOwnedProvs]);
 	G.world.provinces.forEach((p) => {
 		if ((asItsGuardReadsIt(p.visitedBy) ?? []).includes(pi)) playerVisitedProvs.add(p.id);
@@ -110981,6 +111978,40 @@ function buildReports(whatTheReportsRead) {
 		gmLog: turnLog
 	};
 }
+// src/ui/gm/the-record-of-a-turn-its-world-its-orders-and-its-seed.ts
+/** What the turn is played from, to be taken before it is played: the world `world` word for word as the database held
+*  it (its fields' order is part of the play), and the realms `realms` in the order loaded, each with its number,
+*  whether the computer plays it, and its orders: no account and no name. */
+function whatThisTurnIsPlayedFrom(world, realms) {
+	return {
+		state: typeof world === "string" ? world : JSON.stringify(world),
+		slots: JSON.stringify(realms.map((realm) => ({
+			player_index: realm.player_index,
+			bot: !realm.user_id,
+			orders: realm.orders
+		})))
+	};
+}
+/** The SHA-256 of `text` (as UTF-8), in hex; null where the browser can't make one: a record without it is still a
+*  record, and nothing about keeping a turn may stop the turn. */
+async function theHashOf(text) {
+	try {
+		const hash = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(text));
+		return Array.from(new Uint8Array(hash), (byte) => byte.toString(16).padStart(2, "0")).join("");
+	} catch {
+		return null;
+	}
+}
+/** The record of a turn played from `from` and the seed `seed` by the page's build `build`, which made the world
+*  `theWorldItMade` (the engine's words, before the shell stamps the run's time on them). */
+async function theRecordOfThisTurn(from, seed, build, theWorldItMade) {
+	return {
+		...from,
+		seed,
+		build,
+		resultHash: await theHashOf(theWorldItMade)
+	};
+}
 // src/ui/gm/turn-shell.ts
 /** The seats the page holds, taken only as plain data: an object whose prototype is the plain object's, or none;
 *  anything else is no seats. */
@@ -111024,6 +112055,27 @@ function theTelemetrysFailureInWords(e) {
 	if (message) return message;
 	return String(e);
 }
+/** Saves the turn `turn` of the game `game` while it is still on it, and keeps its record (P2-01), in one step in the
+*  database. A database without that step (its migration not yet applied) answers that there is no such function, and
+*  has changed nothing: the turn is then saved as it was before turns were kept, with no record. An error, or an
+*  answer it doesn't know, throws: the catch reads the turn again, as neither proves the save failed. */
+async function saveTheTurnAndKeepIt(game, turn, save, kept) {
+	const theTurn = thePagesDb.theTurnAsTheGameMasterRunsIt;
+	const { data, error, status } = await theTurn.saveThisTurnAndKeepIt(game, turn, save, kept);
+	if (error && status === 404) {
+		const before = await theTurn.saveThisGameWhileOnThisTurnAndAnswerItsId(game, turn, {
+			game_state: save.game_state,
+			...save.meta === void 0 ? {} : { meta: save.meta },
+			turn: turn + 1,
+			status: save.status
+		});
+		if (before.error) throw new Error(`Error saving: ${before.error.message}`);
+		return before.data ? "not_kept" : "moved_on";
+	}
+	if (error) throw new Error(`Error saving: ${error.message}`);
+	if (data === "kept" || data === "not_kept" || data === "moved_on") return data;
+	throw new Error(`Error saving: the database answered ${String(data)}`);
+}
 async function runTurn(optsHanded) {
 	const opts = optsHanded ?? {};
 	const auto = !!opts.auto;
@@ -111052,7 +112104,7 @@ async function runTurn(optsHanded) {
 	let _turnCommitted = false;
 	let G;
 	let seed = null;
-	let theSavesCheck = "";
+	let theWarnings = "";
 	try {
 		const { data: freshGame, error: gErr } = await thePagesDb.theTurnAsTheGameMasterRunsIt.thisGameEveryColumn(theGame.id);
 		const { data: freshPlayers, error: pErr } = await thePagesDb.theTurnAsTheGameMasterRunsIt.everyRealmOfThisGame(theGame.id);
@@ -111104,6 +112156,7 @@ async function runTurn(optsHanded) {
 		msg.innerHTML = kcHtml`<div class="msg-info">⏳ Loaded orders from ${playersWithOrders} player${playersWithOrders !== 1 ? "s" : ""}. Resolving 5 phases…</div>`;
 		msg.innerHTML = kcHtml`<div class="msg-info">⏳ Resolving 5 phases…</div>`;
 		seed = Math.floor(kcRng() * 2 ** 32) || 1;
+		const playedFrom = whatThisTurnIsPlayedFrom(freshGame.game_state, realmsLoaded);
 		const theSeats = theSeatsAsPlainData(Reflect.get(globalThis, THE_NAME_THE_LEAGUE_HANDS_THE_PAGE_THE_SEATS_UNDER));
 		const resolved = theSeats === void 0 ? resolveTurn(freshGame.game_state, realmsLoaded, expectedTurnToRun, seed) : resolveTurn(freshGame.game_state, realmsLoaded, expectedTurnToRun, seed, theSeats);
 		msg.innerHTML = kcHtml`<div class="msg-info">⏳ Saving game state…</div>`;
@@ -111114,15 +112167,14 @@ async function runTurn(optsHanded) {
 			_tm.nextDeadlineAt = _tm.mode === "deadline" ? computeNextDeadline(_tm, kcClock.date()) : null;
 			G.turnMode = _tm;
 		}
+		const theRecord = await theRecordOfThisTurn(playedFrom, seed, runningBuildStamp(), resolved.state);
 		_saveSent = true;
-		const { data: _savedRow, error: saveErr } = await thePagesDb.theTurnAsTheGameMasterRunsIt.saveThisGameWhileOnThisTurnAndAnswerItsId(theGame.id, expectedTurnToRun, {
+		const theSave = await saveTheTurnAndKeepIt(theGame.id, expectedTurnToRun, {
 			game_state: JSON.stringify(G),
 			...metaPatch(G),
-			turn: G.turn,
 			status: G.gameOver || G.maxTurns && G.maxTurns > 0 && G.turn > G.maxTurns && G.maxTurnsHardStop ? "complete" : "active"
-		});
-		if (saveErr) throw new Error(`Error saving: ${saveErr.message}`);
-		if (!_savedRow) {
+		}, theRecord);
+		if (theSave === "moved_on") {
 			_saveConflict = true;
 			throw new Error(`Turn ${String(expectedTurnToRun)} was already run elsewhere (another GM tab or device) — this run was discarded.`);
 		}
@@ -111162,13 +112214,16 @@ async function runTurn(optsHanded) {
 			_kcTelLastErr = theTelemetrysFailureInWords(_te);
 			console.warn("telemetry:", _te);
 		}
-		theSavesCheck = resolved.whereTheSaveDiffersFromThisBuildsSchema.length ? kcHtml`<div class="msg-error">⚠ ${whatTheSavesCheckFoundInWords(resolved.whereTheSaveDiffersFromThisBuildsSchema)}</div>` : "";
-		if (reportErrors.length > 0) msg.innerHTML = kcHtml`<div class="msg-error">Turn resolved but some reports failed: ${reportErrors.join("; ")}</div>${theSavesCheck}`;
+		const theSavesCheck = resolved.whereTheSaveDiffersFromThisBuildsSchema.length ? kcHtml`<div class="msg-error">⚠ ${whatTheSavesCheckFoundInWords(resolved.whereTheSaveDiffersFromThisBuildsSchema)}</div>` : "";
+		const kept = theSave === "kept";
+		theWarnings = kept ? theSavesCheck : kcHtml`<div class="msg-error">⚠ Turn ${G.turn - 1} ran, but was not kept: it can't be opened or played again later. The game goes on as usual.</div>${theSavesCheck}`;
+		if (reportErrors.length > 0) msg.innerHTML = kcHtml`<div class="msg-error">Turn resolved but some reports failed: ${reportErrors.join("; ")}</div>${theWarnings}`;
 		else msg.innerHTML = kcHtml`<div class="msg-success">
       ✅ Turn ${G.turn - 1} resolved! New turn reports pushed to ${reports.length} players.<br>
       <strong>Turn ${G.turn} is now open for orders.</strong> 
       ${G.gameOver ? kcHtml`<strong>Game is complete!</strong>` : ""}
-    </div>${theSavesCheck}`;
+      ${kept ? kcHtml`<br>Turn ${G.turn - 1} was kept.` : ""}
+    </div>${theWarnings}`;
 	} catch (e) {
 		console.error("runTurn error:", e);
 		let _savedAnyway = false, _saveUnknown = false;
@@ -111207,7 +112262,7 @@ async function runTurn(optsHanded) {
 		setTimeout(() => {
 			openGame(theGameOpenNow("read properties of null (reading 'id')").id).then(() => {
 				const shown = document.getElementById("detail-msg");
-				if (theSavesCheck && shown && !shown.innerHTML) shown.innerHTML = String(theSavesCheck);
+				if (theWarnings && shown && !shown.innerHTML) shown.innerHTML = String(theWarnings);
 			});
 		}, 2e3);
 	} else if (auto && document.getElementById("sec-games")?.classList.contains("section-active")) loadGames();
@@ -111443,7 +112498,7 @@ Object.assign(window, {
 	ARMY_COST_MASTER,
 	ARMY_SPEED_MASTER,
 	autoTurnTick,
-	backfillHomeRosters,
+	giveACoastalHomeItsMissingFleet,
 	BOT_SKILL_BUILD,
 	botBattleForce,
 	buildGameMeta,
